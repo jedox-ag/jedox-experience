@@ -1,0 +1,88 @@
+{
+ "_about": "Certified components for wss_compile.py (2.0.0). Each entry is ONE element copied from a skeleton by wss_edit.py --copy-element; the compiler re-binds every property that holds data, a range, a variable or a text. Certified = tests/test_compile.py compiles a report with every entry and requires wss_validate.py 0 ERROR and wss_formula_test.py with no ERROR. Add a component only with a test case.",
+ "title": {
+  "src": "Dashboard_Head_of_Sales.wss",
+  "name": "LabTitle",
+  "kind": "Label"
+ },
+ "crumb": {
+  "src": "Dashboard_Head_of_Sales.wss",
+  "name": "LabTitle_Copy",
+  "kind": "Label"
+ },
+ "panel_title": {
+  "src": "Dashboard_Head_of_Sales.wss",
+  "name": "Label1",
+  "kind": "Label"
+ },
+ "combobox": {
+  "src": "Dashboard_Head_of_Sales.wss",
+  "name": "Version",
+  "kind": "ComboBox"
+ },
+ "kpi": {
+  "src": "Sales_Dashboard.wss",
+  "name": "KPI1",
+  "kind": "kpi"
+ },
+ "frame": {
+  "src": "Sales_Dashboard.wss",
+  "name": "Frame1",
+  "kind": "frame"
+ },
+ "chart_column": {
+  "src": "Sales_Dashboard.wss",
+  "name": "Monthly Revenue Breakdown",
+  "kind": "dcColumnClustered"
+ },
+ "chart_doughnut": {
+  "src": "Sales_Dashboard.wss",
+  "name": "Monthly revenue Products",
+  "kind": "dcDoughnut"
+ },
+ "chart_stacked100": {
+  "src": "Sales_Dashboard.wss",
+  "name": "Revenue BreakDown By Entity",
+  "kind": "dcColumnStacked100"
+ },
+ "chart_stacked": {
+  "src": "Sales_Dashboard.wss",
+  "name": "Top 5 Customers",
+  "kind": "dcBarStacked"
+ },
+ "chart_bar": {
+  "src": "Sales_Dashboard.wss",
+  "name": "Top 5 Products",
+  "kind": "dcBarClustered"
+ },
+ "chart_area": {
+  "src": "Sales_Dashboard.wss",
+  "name": "DChart7",
+  "kind": "dcAreaMarkers"
+ },
+ "chart_line": {
+  "src": "OPEX_Forecast.wss",
+  "name": "DChart2",
+  "kind": "dcLineMarkers"
+ },
+ "dynarange": {
+  "src": "Bottom_Up_Revenue_Plan.wss",
+  "name": "DynaRange1",
+  "kind": "hb"
+ },
+ "chart_waterfall": {
+  "src": "Overview_Dashboard.wss",
+  "name": "DChart1",
+  "kind": "dcWaterfall"
+ },
+ "chart_heatmap": {
+  "src": "OPEX_Forecast.wss",
+  "name": "DChart2_Copy",
+  "kind": "dcHeatmap"
+ },
+ "button_nav": {
+  "src": "Dashboard_Head_of_Sales.wss",
+  "name": "btnDashboard",
+  "kind": "Button"
+ }
+}

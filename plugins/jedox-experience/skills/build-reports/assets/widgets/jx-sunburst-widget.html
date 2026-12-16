@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<!--
+  Certified Sunburst widget of wss_compile.py (3.0.0 chart round 3, opt-in): panel "type": "sunburst". DISPLAY ONLY.
+  2-3 levels of a dimension's hierarchy under a root (at most 60 members): rings from the centre out, each member's
+  angle its share of its parent (computed in the widget from the members' own values); level-1 colours carry to their
+  children. Members of 0 or below are left out (the note says how many). Version 2 (2026-12-01): the largest member first
+  (from 12 o'clock), the total in the centre, names and shares in the rings where they fit, and a legend beside (a wide
+  card) or below the rings with every level-1 member's value and share of the total, the largest first.
+  FEED TAGS: SER_V  the version label   L  the measure's Name   UNIT  "" | "K" | "M"
+    N  a member's label, then  n_k  "parent;depth;"  n_v  its value (the root = depth 0)
+  Every call of __exec redraws the widget from its feed (one innerHTML, no listener added, no timer).
+-->
+<script type="application/json" id="jx-sunburst">{"widget": "jx-sunburst", "version": 2}</script>
+<style>
+  :root{--navy:#20355F;--grey:#9CA3AF;--pink:#ED1979;--pos:#16A34A;--neg:#DC2626;--ink:#212B36;--muted:#6E7881;--line:#E5E7EB;
+        --font:"Segoe UI",Arial,sans-serif}
+  html,body{margin:0;padding:0;background:#FFFFFF;font-family:var(--font);color:var(--ink);overflow:hidden}
+  #root{box-sizing:border-box;width:100%;height:100vh;padding:4px 8px;overflow:hidden}
+  svg{display:block}
+  svg text{font-family:var(--font)}
+  .nodata{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:60px;color:var(--muted);font-size:13px;text-align:center}
+</style></head>
+<body><div id="root"><div class="nodata">Waiting for data…</div></div>
+<script type="text/javascript">
+/* JX-DRAW v2 (3.0.0 Round F, 2026-12-02) - identical in every certified widget (tests/test_chart_look.py): sharp
+   drawing like the native charts - rects on whole pixels, 1 px axis-aligned lines on the half pixel, crispEdges on
+   both, geometricPrecision text, the tokens of the native look (axis / legend text 12 px #445862, grid #E5E7EB). */
+var JXD={axis:12,legend:12,ink:'#445862',grid:'#E5E7EB',base:'#D6D9DE'};
+function jxPx(v){ return Math.round(v); }
+function jxHalf(v){ return Math.floor(v)+0.5; }
+function jxRect(x,y,w,h,col){ var x0=jxPx(x), y0=jxPx(y), x1=jxPx(x+Math.max(0,w)), y1=jxPx(y+Math.max(0,h));
+  if(w>0&&x1===x0) x1=x0+1; if(h>0&&y1===y0) y1=y0+1;   // a sliver keeps 1 px (never lost to the rounding)
+  return '<rect x="'+x0+'" y="'+y0+'" width="'+Math.max(0,x1-x0)+'" height="'+Math.max(0,y1-y0)+'" fill="'+col+'" shape-rendering="crispEdges">'; }
+function jxLine(x1,y1,x2,y2,col,sw,dash){ var w=sw||1, ax=(x1===x2||y1===y2), odd=ax&&Math.round(w)%2===1;
+  if(odd&&y1===y2){ y1=y2=jxHalf(y1); x1=jxPx(x1); x2=jxPx(x2); }
+  else if(odd&&x1===x2){ x1=x2=jxHalf(x1); y1=jxPx(y1); y2=jxPx(y2); }
+  var f=function(v){ return (Math.round(v*10)/10).toString(); };
+  return '<line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'" stroke="'+col+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+
+    (ax?' shape-rendering="crispEdges"':'')+'/>'; }
+function jxSvg(w,h){ return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" text-rendering="geometricPrecision">'; }
+/* /JX-DRAW */
+var NAVY='#20355F',GREY='#9CA3AF',PINK='#ED1979',POS='#16A34A',NEG='#DC2626',AMB='#F59E0B',INK='#212B36',MUT='#6E7881',
+    LINE='#E5E7EB',AXIS='#445862',TRACK='#F5F5F8',WHITE='#FFFFFF';
+function num(v){ if(v===''||v==null) return 0; if(typeof v==='number') return isFinite(v)?v:0;
+  var s=String(v); if(/^#|N\/A|VALUE|REF/i.test(s)) return 0; var n=parseFloat(s.replace(/[^0-9.\-eE]/g,'')); return isFinite(n)?n:0; }
+function str(v){ return (v==null||/^#(N\/A|VALUE|REF|NAME)/i.test(String(v)))?'':String(v); }
+function esc(s){ return str(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function colOf(v,d){ var c=str(v).trim(); return /^#[0-9A-Fa-f]{6}$/.test(c)?c:d; }
+function tw(s,px,b){ return str(s).length*px*(b?0.62:0.56); }   // a safe (wide) Segoe UI estimate
+function fit(s,w,px,b){ s=str(s); if(tw(s,px,b)<=w) return s; var n=Math.max(1,Math.floor(w/(px*(b?0.62:0.56)))-1); return s.slice(0,n)+'…'; }
+function fmt(v,u){ v=num(v); u=str(u);
+  if(u==='%') return (v*100).toFixed(1)+' %';
+  var a=Math.abs(v);   // 2026-12-01: the scale follows the value (88K is 88K, not 0.1M; 1,000K is 1M), "K" / "M" only allow K
+  var x, s=a>=1e12?'T':a>=1e9?'B':a>=1e6?'M':(a>=1e4||(a>=1e3&&(u==='K'||u==='M')))?'K':'';
+  if(s){ x=(v/{T:1e12,B:1e9,M:1e6,K:1e3}[s]).toFixed(1); return x.replace(/\.0$/,'')+s; }
+  return (a<100&&v!==Math.round(v))?v.toFixed(2):Math.round(v).toLocaleString('en-US'); }
+function pc(x){ return (x*100).toFixed(1)+' %'; }
+function f1(x){ return (Math.round(x*10)/10).toString(); }
+function T(x,y,s,px,col,anc,b,tip){ var t='<text x="'+f1(x)+'" y="'+f1(y)+'" font-size="'+px+'" fill="'+col+'"'+(anc?' text-anchor="'+anc+'"':'')+
+  (b?' font-weight="600"':'')+'>'+esc(s)+(tip?'<title>'+esc(tip)+'</title>':'')+'</text>'; return t; }
+function R(x,y,w,h,col,tip){ return jxRect(x,y,w,h,col)+(tip?'<title>'+esc(tip)+'</title>':'')+'</rect>'; }   // JX-DRAW: whole pixels
+function Ln(x1,y1,x2,y2,col,sw,dash){ return jxLine(x1,y1,x2,y2,col,sw,dash); }   // JX-DRAW: 1 px lines on the half pixel
+function box(){ var r=document.getElementById('root'); var W=(r&&r.clientWidth)||480, H=(r&&r.clientHeight)||300;
+  return {w:Math.max(160,Math.floor(W-16)), h:Math.max(90,Math.floor(H-8))}; }
+function svg(B,body){ return jxSvg(B.w,B.h)+body+'</svg>'; }
+function nodata(t){ document.getElementById('root').innerHTML='<div class="nodata">'+esc(t||'No data for this selection. Check the filters.')+'</div>'; }
+
+function parseParams(p){
+  var m={s:{},list:[]}, cur=null;
+  if(!p||!p.length) return m;
+  if(Array.isArray(p[0])) p=[].concat.apply([],p);
+  for(var i=0;i+1<p.length;i+=2){
+    var t=str(p[i]).trim(), v=p[i+1]; if(!t) continue;
+    switch(t){
+      case 'N': if(m.list.length<80){ cur={n:str(v),k:'-1;0;',v:0}; m.list.push(cur); } else cur=null; break;
+      case 'n_k': if(cur) cur.k=str(v); break;
+      case 'n_v': if(cur) cur.v=num(v); break;
+      case 'SER_V': case 'L': case 'UNIT': m.s[t]=v; break;
+      default: m.s[t]=v;
+    }
+  }
+  return m;
+}
+
+var PAL=['#20355F','#ED1979','#9CA3AF','#543889','#16A34A','#F59E0B','#637381','#B2135B','#770D3D','#212B36'];   // 10 token colours: the last two at least dE 21 from the first eight
+function nodes(list){   // N / n_k ("parent;depth;") / n_v rows -> [{n,p,d,v,k:[children]}]
+  var out=[];
+  for(var i=0;i<list.length&&i<80;i++){ var x=list[i], kk=str(x.k).split(/[;,]/); out.push({n:x.n,p:parseInt(kk[0],10),d:parseInt(kk[1],10)||0,v:x.v,i:i,kids:[]}); }
+  for(var j=0;j<out.length;j++){ var q=out[j]; if(q.p>=0&&q.p<out.length&&q.p!==j) out[q.p].kids.push(q); else q.p=-1; }
+  return out; }
+function arcp(cx,cy,r0,r1,a0,a1){ var big=a1-a0>Math.PI?1:0, c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+  if(a1-a0>=2*Math.PI-1e-6) a1=a0+2*Math.PI-1e-4, c1=Math.cos(a1), s1=Math.sin(a1), big=1;
+  return 'M'+f1(cx+r1*c0)+' '+f1(cy+r1*s0)+' A'+f1(r1)+' '+f1(r1)+' 0 '+big+' 1 '+f1(cx+r1*c1)+' '+f1(cy+r1*s1)+' L'+f1(cx+r0*c1)+' '+f1(cy+r0*s1)+
+    ' A'+f1(r0)+' '+f1(r0)+' 0 '+big+' 0 '+f1(cx+r0*c0)+' '+f1(cy+r0*s0)+' Z'; }
+function render(m){
+  var ns=nodes(m.list), root=ns.filter(function(q){return q.p<0;})[0], i;
+  if(!root||!ns.some(function(q){return q.d>0&&q.v>0;})){ nodata(); return; }
+  var B=box(), W=B.w, H=B.h, u=str(m.s.UNIT), skip=0, depth=0; ns.forEach(function(q){ depth=Math.max(depth,q.d); if(q.d>0&&q.v<=0) skip++; });
+  ns.forEach(function(q){ q.kids.sort(function(x,y){ return y.v-x.v||x.i-y.i; }); });   // the largest first, from 12 o'clock
+  var top=root.kids.filter(function(k){return k.v>0;}), tot=0; top.forEach(function(k){tot+=k.v;});
+  // the legend beside the rings when the card is wide enough (every group: its value and share), else below, else none
+  var side=W>=380, ch=H-22, D=side?Math.min(ch,W-230):Math.min(W,ch-(ch>=320?Math.min(20*top.length+24,ch*0.4):0));
+  var R0=Math.max(30,D/2-4), cx=side?R0+4:W/2, cy=22+(side?ch/2:R0+2), ring=R0/(depth+1);
+  var hd=str(m.s.L)+' ('+str(m.s.SER_V)+')  ·  '+root.n+' '+fmt(root.v,u)+(skip?'  ·  '+skip+' at or below 0 not shown':''), hf=fit(hd,W,12), o=T(0,13,hf,12,MUT,'',false,hf!==hd?hd:'');
+  o+='<circle cx="'+f1(cx)+'" cy="'+f1(cy)+'" r="'+f1(ring-2)+'" fill="'+WHITE+'" stroke="'+LINE+'"><title>'+esc(root.n+': '+fmt(root.v,u))+'</title></circle>';
+  var cw=2*ring-14, tv=fmt(root.v,u), tvp=Math.min(16,Math.floor(cw/(Math.max(3,tv.length)*0.62)));   // the centre: the total (12-16 px, else only its tooltip), then the root
+  if(tvp>=12) o+=T(cx,cy+(ring>=40?1:5),tv,tvp,INK,'middle',true,root.n+': '+tv);
+  if(tvp>=12&&ring>=40&&tw(root.n,12)<=cw) o+=T(cx,cy+16,root.n,12,MUT,'middle');   // the root name when it fits whole (the header names it too)
+  var guard=0;
+  function draw(q,a0,a1,col){ var kids=q.kids.filter(function(k){return k.v>0;}), t=0; kids.forEach(function(k){t+=k.v;});
+    var a=a0; for(var j=0;j<kids.length&&guard++<200;j++){ var k=kids[j], b=a+(a1-a0)*k.v/t, c=k.d===1?PAL[j%PAL.length]:col, r0=k.d*ring, r1=(k.d+1)*ring-1;
+      k.col=c;
+      o+='<path d="'+arcp(cx,cy,r0,r1,a,b)+'" fill="'+c+'" fill-opacity="'+(k.d===1?0.9:0.55)+'" stroke="'+WHITE+'"><title>'+esc(k.n+': '+fmt(k.v,u)+' ('+pc(k.v/t)+' of '+q.n+')')+'</title></path>';
+      var mid=(a+b)/2, rm=(r0+r1)/2, chord=2*rm*Math.sin(Math.min(Math.PI/2,(b-a)/2)), room=Math.min(chord,r1-r0+20)-4, sh=Math.round(k.v/tot*100)+'%';
+      var nm=fit(k.n,room,12,true), lx=cx+rm*Math.cos(mid), ly=cy+rm*Math.sin(mid);
+      if(r1-r0>=18){   // 12 px: a name when it fits, else the share of the total, else nothing (the legend / tooltip has it)
+        if(k.d===1&&chord>=40&&nm.slice(-1)!=='…'&&r1-r0>=30){ o+=T(lx,ly-1,nm,12,WHITE,'middle',true); o+=T(lx,ly+12,sh,12,WHITE,'middle',false); }
+        else if(chord>=40&&nm.slice(-1)!=='…') o+=T(lx,ly+4,nm,12,WHITE,'middle',true);
+        else if(k.d===1&&chord>=26&&tw(sh,12,true)<=room) o+=T(lx,ly+4,sh,12,WHITE,'middle',true);
+      }
+      draw(k,a,b,c); a=b; } }
+  draw(root,-Math.PI/2,1.5*Math.PI,NAVY);
+  // the legend: each group's colour, name, value and share of the total, the largest first
+  var lx0=side?cx+R0+16:8, ly0=side?30:cy+R0+14, lw=side?W-lx0-4:W-16, rh=20, nrow=Math.floor(((side?H:H)-ly0-4)/rh);
+  if(nrow>=2&&lw>=150){
+    var vw=Math.max(tw(fmt(top[0].v,u),12,true),tw('00.0 %',12,false))+6, sw=tw('100.0 %',12,false)+4, nwid=lw-18-vw-sw-6;
+    var sh0='Share of '+root.n, sf=fit(sh0,lw,12,true); o+=T(lx0,ly0+4,sf,12,MUT,'',true,sf!==sh0?sh0:'');
+    var n_=Math.min(top.length,nrow-1), more=top.length-n_;
+    if(more>0){ n_--; more++; }
+    for(i=0;i<n_;i++){ var k=top[i], y=ly0+4+rh*(i+1), nmx=fit(k.n,nwid,12,false);
+      o+=R(lx0,y-10,10,10,k.col||PAL[i%PAL.length],k.n+': '+fmt(k.v,u)+' ('+pc(k.v/tot)+')');
+      o+=T(lx0+16,y,nmx,12,INK,'',false,nmx!==k.n?k.n:'');
+      o+=T(lx0+lw-sw-4,y,fmt(k.v,u),12,INK,'end',true); o+=T(lx0+lw,y,pc(k.v/tot),12,MUT,'end',false); }
+    if(more>0){ var rest=0; for(i=n_;i<top.length;i++) rest+=top[i].v;
+      o+=T(lx0+16,ly0+4+rh*(n_+1),'+'+more+' more',12,MUT,'',false,top.slice(n_).map(function(k){return k.n;}).join(', '));
+      o+=T(lx0+lw-sw-4,ly0+4+rh*(n_+1),fmt(rest,u),12,MUT,'end',false); o+=T(lx0+lw,ly0+4+rh*(n_+1),pc(rest/tot),12,MUT,'end',false); }
+  }
+  document.getElementById('root').innerHTML=svg(B,o);
+}
+
+var LAST=null;
+function __exec(params){ try{ LAST=parseParams(params); render(LAST); }
+  catch(e){ document.getElementById('root').innerHTML='<div class="nodata">Widget error: '+esc(e.message)+'</div>'; } }
+if(window.ResizeObserver){ new ResizeObserver(function(){ if(LAST) try{ render(LAST); }catch(e){} }).observe(document.body); }
+</script></body></html>

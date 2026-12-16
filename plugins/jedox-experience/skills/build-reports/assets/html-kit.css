@@ -1,0 +1,113 @@
+/* Jedox native look for HTML deliverables (DB-fed widgets and no-DB pages alike).
+   Every value is measured from the native components:
+   - canvas JSON in the skeletons (Sales_Dashboard / Dashboard_Head_of_Sales):
+     KPI 312x124, padding 24, radius 16; ComboBox 205x59; header and band paddings
+   - pixel measurement of assets/screenshots/standard-kpi-card-sample.png (1:1 scale):
+     KPI title 13 / value 28 / comparison 13, pill colours
+   Colours follow SKILL.md Design tokens. Inline this file into every HTML; never link it.
+   No logo, monogram, brand block, footer, footnote or caption belongs to this kit. */
+:root{
+  --navy:#20355F; --pink:#ED1979; --pink-hover:#B2135B; --band:#F5F5F8; --card:#FFFFFF;
+  --ink:#212B36; --muted:#6E7881; --line:#E5E7EB; --kpi-border:#ECECEC; --select:#EDF5FA; --hover:#E6E8EC;
+  --actual:#20355F; --budget:#9CA3AF; --forecast:#543889; --best:#16A34A; --worst:#DC2626; --strategic:#ED1979;
+  --pos:#16A34A; --neg:#DC2626; --neu:#F59E0B; --pos-bg:#D9E7D7; --neg-bg:#F2D2D1; --neu-bg:#F6E6CC;
+  --input:#E9F3F7; --input-total:#E9F3F7; --calc:#F0F0F0; --greige:#F0EFE7; --rule:#637381; --axis:#445862;
+  --font:"Segoe UI",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:#FFFFFF;color:var(--ink);font-family:var(--font);font-variant-numeric:tabular-nums}
+.jx-canvas{display:flex;flex-direction:column;gap:12px;max-width:1440px;margin:0 auto}
+
+/* Header label: navy row, radius 8, title 22/600 white, POV breadcrumb 11 italic, nav pill right */
+.jx-header{display:flex;align-items:flex-end;justify-content:space-between;background:var(--navy);
+  border-radius:8px;padding:11px 23px 9px 18px;min-height:46px}
+.jx-header .jx-title{color:#fff;font-size:22px;font-weight:600;line-height:28px;white-space:nowrap}
+.jx-header .jx-pov{color:#fff;font-size:11px;font-style:italic;font-weight:500;margin-left:24px;line-height:20px}
+.jx-header .jx-left{display:flex;align-items:flex-end}
+.jx-navpill{background:var(--pink);color:#fff;border:0;border-radius:4px;padding:3px 14px;font:500 12px var(--font);cursor:pointer}
+.jx-navpill:hover{background:var(--pink-hover)}
+
+/* Filter bar: white, padding 12/12/12/40, 3 px pink rule; ComboBox 205 x 59 (label 12/600 above box 12/500) */
+.jx-filterbar{display:flex;flex-wrap:wrap;gap:8px;padding:20px 20px 20px 48px;border-bottom:3px solid var(--pink);background:#fff}
+.jx-combo{width:205px;height:59px;display:flex;flex-direction:column;justify-content:space-between}
+.jx-combo label{font-size:12px;font-weight:600;color:var(--ink);line-height:16px}
+.jx-combo select{height:30px;width:100%;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);
+  font:500 12px var(--font);padding:0 28px 0 10px;appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23212B36' stroke-width='1.4' fill='none'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center}
+.jx-combo select:focus{outline:none;border-color:var(--navy)}
+
+/* Band: #F5F5F8, radius 12, padding 8, gap 8, centred (KPI row and content rows) */
+.jx-band{display:flex;flex-wrap:wrap;gap:8px;padding:8px;background:var(--band);border-radius:12px;justify-content:center}
+
+/* KPI card = native KPI element: 312 x 124, white, radius 16, padding 24, 1 px #ECECEC */
+.jx-kpi{flex:0 1 312px;width:312px;min-height:124px;margin:8px;background:var(--card);border:1px solid var(--kpi-border);
+  border-radius:16px;padding:24px;display:flex;flex-direction:column;justify-content:flex-start}
+.jx-kpi .t{font-size:13px;font-weight:500;color:var(--muted);text-transform:uppercase;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jx-kpi .r{display:flex;align-items:center;gap:8px;margin-top:4px;height:36px}
+.jx-kpi .v{font-size:28px;font-weight:600;color:var(--ink);line-height:36px;white-space:nowrap}
+.jx-kpi .p{font-size:11px;font-weight:600;line-height:18px;padding:0 8px;border-radius:10px;white-space:nowrap}
+.jx-kpi .p.pos{color:var(--pos);background:var(--pos-bg)} .jx-kpi .p.neg{color:var(--neg);background:var(--neg-bg)} .jx-kpi .p.neu{color:#B45309;background:var(--neu-bg)}
+.jx-kpi .c{font-size:13px;font-weight:500;color:var(--muted);line-height:18px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Panel: white, radius 12; title 20/700 pink (padding 12/10), year tag 14/700 pink right */
+.jx-panel{flex:1 1 0;min-width:0;background:var(--card);border-radius:12px;padding:8px 8px 12px;display:flex;flex-direction:column}
+.jx-panel .jx-ph{display:flex;justify-content:space-between;align-items:flex-end;padding:12px 12px 8px 10px}
+.jx-panel .jx-pt{font-size:20px;font-weight:700;color:var(--pink);line-height:24px}
+.jx-panel .jx-py{font-size:14px;font-weight:700;color:var(--pink)}
+.jx-legend{display:flex;justify-content:center;gap:16px;font-size:11px;color:var(--axis);margin-top:6px}
+.jx-legend i{display:inline-block;width:8px;height:8px;margin-right:6px}
+
+/* Tables: Segoe UI 9 pt (12 px), right-aligned numbers, bold levels, no zebra */
+.jx-table{border-collapse:collapse;width:100%;font-size:12px}
+.jx-table th{background:var(--navy);color:#fff;font-weight:600;text-align:right;padding:4px 8px;height:22px}
+.jx-table th:first-child,.jx-table td:first-child{text-align:left}
+.jx-table td{padding:3px 8px;height:20px;text-align:right;border-bottom:1px solid #fff}
+.jx-table tr.l0 td{font-weight:700} .jx-table tr.l1 td:first-child{padding-left:20px} .jx-table tr.l2 td:first-child{padding-left:36px}
+.jx-table tr.tot td{font-weight:700;background:#F2F2F2;border-top:1px solid var(--rule)}
+.jx-table td.in{background:var(--input)} .jx-table td.yt{background:var(--input-total)} .jx-table tr.calc td{background:var(--calc);font-weight:700}
+
+/* Left navigation (frameset style): navy, grouped links; starts with the first group, no brand block */
+.jx-sidebar{background:var(--navy);color:#fff;width:240px;min-height:100vh;padding:40px 16px;display:flex;flex-direction:column;gap:28px}
+.jx-sidebar h4{margin:0 0 6px;font-size:15px;font-weight:700;text-align:center}
+.jx-sidebar a{display:block;color:#fff;text-decoration:none;font-size:13px;text-align:center;line-height:20px;border-radius:4px}
+.jx-sidebar a:hover,.jx-sidebar a.on{background:rgba(255,255,255,.12)}
+
+/* Segmented tabs inside a panel */
+.jx-tabs{display:inline-flex;background:#F0F1F3;border-radius:16px;padding:2px}
+.jx-tabs button{border:0;background:transparent;font:500 12px var(--font);color:var(--muted);padding:4px 12px;border-radius:14px;cursor:pointer}
+.jx-tabs button.on{background:var(--navy);color:#fff}
+
+/* Planning input grid = native Bottom-Up template (measured 1:1 from assets/screenshots/bottom-up-input-template.png):
+   page title 20/700 pink; version label bold above the year column; one navy header row 18 px;
+   columns: member | measure | YEAR TOTAL (70 px, left of the months) | 5 px gap | months (54 px + 2 px white gap);
+   rows 18-20 px, 2 px white gaps; inputs #E9F3F7; calculated rows #F0F0F0 with bold label; no borders,
+   no legend, no subtitle, and no coloured focus ring: the cell cursor is a thin dark outline. */
+.jx-pagetitle{font-size:20px;font-weight:700;color:var(--pink);line-height:26px;margin:4px 0 10px}
+.jx-plan{border-collapse:separate;border-spacing:2px;font-size:11px;color:var(--ink)}
+.jx-plan .ver th{background:transparent;color:var(--ink);font-weight:700;text-align:right;height:14px;padding:0 4px}
+.jx-plan thead tr.hd th{background:var(--navy);color:#fff;font-weight:600;height:18px;padding:0 4px;text-align:right;white-space:nowrap}
+.jx-plan thead tr.hd th.lab{text-align:left}
+.jx-plan td{height:18px;padding:0 4px;text-align:right;white-space:nowrap}
+.jx-plan td.lab{text-align:left;background:#fff;min-width:150px}
+.jx-plan td.lab.b{font-weight:700} .jx-plan td.lab.i1{padding-left:14px} .jx-plan td.lab.i2{padding-left:26px}
+.jx-plan td.yr{width:70px}
+.jx-plan td.gap,.jx-plan th.gap{width:3px;padding:0;background:transparent}
+.jx-plan td.in{background:#E9F3F7;width:54px}
+.jx-plan tr.calc td{background:#F0F0F0;font-weight:400} .jx-plan tr.calc td.lab{font-weight:700} .jx-plan tr.calc td.lab:first-child{background:#fff}
+.jx-plan td.in[contenteditable]:focus,.jx-plan input:focus{outline:1px solid #212B36;outline-offset:-1px;box-shadow:none}
+.jx-plan input{width:100%;border:0;background:transparent;font:inherit;text-align:right;padding:0}
+
+/* White tree navigation = native report navigator (assets/screenshots/tree-navigation.png): no icons;
+   UPPERCASE root groups with a chevron, children indented, selected row light grey */
+.jx-tree{width:176px;background:#fff;font-size:11px;color:var(--ink);padding:8px 4px}
+.jx-tree select,.jx-tree input{width:100%;height:22px;border:1px solid #D6D9DE;border-radius:2px;font:400 11px var(--font);margin-bottom:6px;padding:0 6px}
+.jx-tree .root{font-size:10px;text-transform:uppercase;padding:4px 6px;cursor:pointer}
+.jx-tree .root::before{content:"\203A";display:inline-block;width:10px;font-size:13px}
+.jx-tree .root.open::before{transform:rotate(90deg)}
+.jx-tree a{display:block;padding:3px 6px 3px 28px;color:var(--ink);text-decoration:none}
+.jx-tree a.on{background:#EDEDED}
+
+/* Drill toggle (DynaRange expand / collapse): small muted triangle before consolidated members; base members get a spacer */
+.jx-tog{display:inline-block;width:12px;margin-right:4px;cursor:pointer;color:var(--muted);font-size:9px;user-select:none}
+.jx-tog::before{content:"\25B8"} .jx-tog.open::before{content:"\25BE"} .jx-tog.leaf{cursor:default} .jx-tog.leaf::before{content:""}

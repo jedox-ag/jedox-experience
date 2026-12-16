@@ -1,0 +1,127 @@
+{
+ "_note": "3.0.0 Round F (CERT_HISTORY): the sha256 of every earlier certified version of each widget - a report built before keeps passing wss_widget_check.py (INFO: an older widget look, re-compile for the new look); Round W (2026-12-03): the 12 px text versions - the 10 / 11 px versions before them are listed here",
+ "widgets": {
+  "jx-bullet-widget.html": [
+   "9c428bac844d1737f753955cefdaa4eabfac3437afdf850fbf3f5c451e24dcf9",
+   "79919c2e05bb101987b421d145abf1c9f353ee5ca0b4bd52c4e784272389c38e"
+  ],
+  "jx-butterfly-widget.html": [
+   "7215998160145e623d8fb5890a33e3208db595c9266184fd3ee4296c9f060e9a",
+   "f0e3a222be394133f78b07e750d4c954eae8b319e281ecc866102251e3218718"
+  ],
+  "jx-calendar_heatmap-widget.html": [
+   "760a21cc99cd45e773713128c95969a0a1a1428d383a6b603f6aa2ed63794f17",
+   "986b3d84101ade253b62065ded052eec580c529704c9cd835d71f59157db1404"
+  ],
+  "jx-capacity-widget.html": [
+   "b4a59984e92aab789766f6160fe1d71893d30267146b2fdd39621db3e01ca6e6",
+   "a818d2d4ff730d6445f80c97ec77562f3692d2870d9d278290fe5639ed36cb19"
+  ],
+  "jx-chart-widget.html": [
+   "1f7361ddf07661f9e0b054609c68fb48cbdc4d3f43f09654855ebebcdf710c61",
+   "f5587598d2616a25cdc6c07bd7ea3f484e9bca7dd602b6ca4550303a1d23ae6b"
+  ],
+  "jx-combo-widget.html": [
+   "75e27a87b0c2e6d17d8b3b65d6af728046d200500debd2412c2139e0b275b847",
+   "a675a1c319d4e66417766fceb08cde1f1945f89d74dc2f1ff630c7883255697e"
+  ],
+  "jx-commentary-widget.html": [
+   "721f0849cdbafdf0324b55887ae04bca6bc45f9afe376985d1f8fa2c6d821014",
+   "cee79a95c6d4c439dc6d0984dd52dd57d773db7ea70528484a799f06da0b0bb8"
+  ],
+  "jx-control_chart-widget.html": [
+   "6384de29c7e1d756bcc99ba953d00048e21d713c7978cb8ffa351222cc098992",
+   "c0b2473f973f62f75c0cc02b28a91ba72c2d3375c145b0ab8b63277e98d43c7a"
+  ],
+  "jx-distribution-widget.html": [
+   "bc7c0c3e1766ca293a5f10f37233f3f79ed9ddf3e912e16b0675a6d9f08d4bdd",
+   "af289cfe0ace0a6dbca4fe86098e5028ac32e1845687bf49413c03326968924c"
+  ],
+  "jx-funnel-widget.html": [
+   "fc39b815ae7d402315aefa829f6a27d53d8ea11f3597a099d6f789c68867a140",
+   "2de7515fdf390a693accd91eacf0bcec43a293220e5e83c0398f96b66b6910d9"
+  ],
+  "jx-gauge-widget.html": [
+   "85fd1283fa74803a555abb05810fd105892984707a2bafcac2fd55e3ab76758c",
+   "38db9f0a11e54586ad05b7532e1cda50e3c95f9ad393867f906b302d236f9134"
+  ],
+  "jx-ibcs_variance-widget.html": [
+   "f3eeddcb547967579c59da5443f6e6f6548e2edb2b8eb24d1970fbc2fbbbdbd0",
+   "565faf7a7533ab1bc1445e01a9982cdfa0a784b2f77fb52666b2a8da7c4a2f2d"
+  ],
+  "jx-kpi_tiles-widget.html": [
+   "f971850c3cff69fb86e8af8355fd363349f358f7635c6ed34a7fa2c3208dbd58",
+   "f8015da34251e2d5fa9c29ebc79d37a3b3953aee4555faaae83dbb519b5d2e2c"
+  ],
+  "jx-orgchart-widget.html": [
+   "cbcf417742979984d0a535dd24b75343ef129636d852a78bb30eefe01a856eb0",
+   "8bf36612a3c3b1428db7e56f1e80b40af9cbee7f0e30f9968139e9d748bae9b4"
+  ],
+  "jx-pareto-widget.html": [
+   "90b93cc01227b7a0de7730014b1c22bccabc06993f2c9d3bfc7342315d4fc8a5",
+   "4233390dd07857f83510e004a66efd422f25464014d4879c4d5afa6ef6822aaa"
+  ],
+  "jx-planner-widget.html": [
+   "8ff0ec4b2369be65518c23fa7c923503d03d2c6a5ad44b75871864d4cbd5f744",
+   "41d7d20bd78147c844cf3073f792dac822bc9fdf5f58c6294ea378acf4366128",
+   "89bd147cab84d40ea3b44ef89a3a851cd573541cd9267e3b67a07664a72a31cb"
+  ],
+  "jx-progress-widget.html": [
+   "35376ecf0556a07a8d70fc2dfffa4dfbc2fd68ff55e6f79093d8c899b091415c",
+   "b6b693884a9238b616b52b4c58fea0e65d0510dd3e20f4f03ea62cfb59c58ba2"
+  ],
+  "jx-quadrant-widget.html": [
+   "68a3cd27e1842788cfb8fb3d07923303eb1bd27d8c13065a3d60c529f4b8dad4",
+   "ccd0fea0ba99a9209a8fdcd6d97ec45203363baad85f879e3345cb4830b06841",
+   "0a8a150efa9b00b5445f89151d91d74189a1e953a1686eb05d37d56726db8739"
+  ],
+  "jx-radar-widget.html": [
+   "fe2cfdafcba17b6e13953c166377ca1dbf6b7dba9c3a64e322bbdf5207cde0b3",
+   "fc981166d78dee3ea2f2bfae39138e01f5b6c8af7c2588747cb3027450a9d669"
+  ],
+  "jx-range_band-widget.html": [
+   "805554b33bbfacc9483686c5781ab9c91386cc268d43c8b738b893cfdfc2c087",
+   "7c604a746b40d3d796e2c4af0b99d433d63b6e61cbad2fa087ca5ab1cb07a8b4"
+  ],
+  "jx-scatter-widget.html": [
+   "d18b8eeaa10fd9da136361570cff8cc025028f08110a0f2a311ccd35205eea39",
+   "be36eccad73b81773ff1e437a34e82c2864d38f698dd93526ead3aa28fcf12a6",
+   "7381ce5c47e555974b7b6ae7beed2d3ba0c6d3f44b90f3224960f389a618d67f"
+  ],
+  "jx-scurve-widget.html": [
+   "9db50d1576b545987510b31c40200c68c0cff0565334aef8164093a6bf83dd68",
+   "0a32c789a6996e7cb6a9de69a2ddcd3eca2966070a24c104661585d06ef8e169"
+  ],
+  "jx-slope-widget.html": [
+   "f507a2a16a97290b734547357e5d9995fda6129a631dd92b71ba7a093610695d",
+   "552c221220764c8e2628e677f9fb43b3da90b5e00019d8a2f97e76070475442d"
+  ],
+  "jx-small_multiples-widget.html": [
+   "23e1f609ddcf510105de9bf7a8f88a215b26724a512d5cb88fa6a347d13083d7",
+   "e1ab920b3ce2aa4c1f64fe8db5c03b3abf4b9672b5a296e7c9750aba39f4261e"
+  ],
+  "jx-sunburst-widget.html": [
+   "bf708e7537546d32d9351963ce6cf44b4d7e0a77fe8c4c56060cf1bedd978bf2",
+   "eefab717c4031029539029759383d41297010cef6aa2b4a89b9a705ec3052110"
+  ],
+  "jx-treemap-widget.html": [
+   "8c41aed162dc8f9a9005ee5226062045a8165b9bc893a80b772a81aa4d29b2b6",
+   "f8296bf672f769cb47d158f31872fe2165b0b1029b13b39400fa9c85593cf08a"
+  ],
+  "jx-whatif-widget.html": [
+   "9ee2e01440e6ef63c07be6ea967e10be7ec21c17992205f5485dca508a0be759",
+   "a76c56d4aef7f278c17cc158d59587ecca38c9b5dbb53e360cbfe0e7c4253b91",
+   "995321440cfd0fb9dc86af3eea9728569c44c1d0c837a22797bb49ba7c64e0d8",
+   "db74b4c69cc7670c7e98240d5546a5b7ffe602b722c6e9ab17c65d8b132e256c"
+  ],
+  "jx-ranked-widget.html": [
+   "1934e52d4b62bd3fdb667159c63d6e2889f74e80c90caf96998cb5732db8d466"
+  ],
+  "jx-donut-widget.html": [
+   "455e7de53600595105b3f52e34a4ea1da78250c2b343c3569cb39cf48b572027"
+  ],
+  "jx-insight-widget.html": [
+   "267fca40a1452e9154501c9b5143ef840d12aa3db70111d68cf108bc279930cf"
+  ]
+ }
+}

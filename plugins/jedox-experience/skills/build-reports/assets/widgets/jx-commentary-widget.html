@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<!--
+  Certified Auto Commentary widget of wss_compile.py (3.0.0, D29, opt-in): panel "type": "commentary". DISPLAY ONLY - it
+  never writes. It writes plain sentences from the feed alone - every number in a sentence is a feed value or computed
+  from feed values (a change, a share, a split); nothing is typed or guessed. Lines without their data are left out.
+  The compiler writes its feed (col A = tag, col B = value) on the widget's own hidden sheet; every value is a bare
+  PALO.DATAC(...) that follows the canvas filters, the comparison read per the year rule.
+  FEED TAGS (read by name):
+    SER_V / SER_C  the version / comparison labels     UNIT  "" | "K" | "M"     COST  1 when higher is worse (costs)
+    L     the measure's label                          V / C       the measure for the version / the comparison
+    L_Q   the volume measure's label                   Q / Q_C     the volume (price and volume split)
+    L_M   "margin" label                               MS / MS_C, MP / MP_C   margin sales and profit (margin %)
+    EL    starts a member; value = its label           e_v / e_c   the member's measure for the version / comparison
+-->
+<script type="application/json" id="jx-commentary">{"widget": "jx-commentary", "version": 1}</script>
+<style>
+  :root{--navy:#20355F;--pink:#ED1979;--pos:#16A34A;--neg:#DC2626;--amber:#B45309;--ink:#212B36;--muted:#6E7881;--font:"Segoe UI",Arial,sans-serif}
+  html,body{margin:0;padding:0;background:#FFFFFF;font-family:var(--font);color:var(--ink);overflow:hidden}
+  #root{box-sizing:border-box;width:100%;height:100vh;padding:4px 10px;overflow:hidden}
+  .head{font-size:13px;font-weight:600;line-height:1.4;margin-bottom:8px}
+  ul{margin:0;padding:0;list-style:none}
+  li{font-size:12px;line-height:1.45;margin:0 0 7px 0;padding-left:12px;position:relative}
+  li:before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:var(--pink)}
+  .pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}.neu{color:var(--amber);font-weight:600}
+  .nodata{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:13px}
+</style></head>
+<body><div id="root"><div class="nodata">Waiting for data…</div></div>
+<script type="text/javascript">
+/* JX-DRAW v2 (3.0.0 Round F, 2026-12-02) - identical in every certified widget (tests/test_chart_look.py): sharp
+   drawing like the native charts - rects on whole pixels, 1 px axis-aligned lines on the half pixel, crispEdges on
+   both, geometricPrecision text, the tokens of the native look (axis / legend text 12 px #445862, grid #E5E7EB). */
+var JXD={axis:12,legend:12,ink:'#445862',grid:'#E5E7EB',base:'#D6D9DE'};
+function jxPx(v){ return Math.round(v); }
+function jxHalf(v){ return Math.floor(v)+0.5; }
+function jxRect(x,y,w,h,col){ var x0=jxPx(x), y0=jxPx(y), x1=jxPx(x+Math.max(0,w)), y1=jxPx(y+Math.max(0,h));
+  if(w>0&&x1===x0) x1=x0+1; if(h>0&&y1===y0) y1=y0+1;   // a sliver keeps 1 px (never lost to the rounding)
+  return '<rect x="'+x0+'" y="'+y0+'" width="'+Math.max(0,x1-x0)+'" height="'+Math.max(0,y1-y0)+'" fill="'+col+'" shape-rendering="crispEdges">'; }
+function jxLine(x1,y1,x2,y2,col,sw,dash){ var w=sw||1, ax=(x1===x2||y1===y2), odd=ax&&Math.round(w)%2===1;
+  if(odd&&y1===y2){ y1=y2=jxHalf(y1); x1=jxPx(x1); x2=jxPx(x2); }
+  else if(odd&&x1===x2){ x1=x2=jxHalf(x1); y1=jxPx(y1); y2=jxPx(y2); }
+  var f=function(v){ return (Math.round(v*10)/10).toString(); };
+  return '<line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'" stroke="'+col+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+
+    (ax?' shape-rendering="crispEdges"':'')+'/>'; }
+function jxSvg(w,h){ return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" text-rendering="geometricPrecision">'; }
+/* /JX-DRAW */
+function num(v){ if(v===''||v==null) return 0; if(typeof v==='number') return isFinite(v)?v:0;
+  var s=String(v); if(/^#|N\/A|VALUE|REF/i.test(s)) return 0; var n=parseFloat(s.replace(/[^0-9.\-eE]/g,'')); return isFinite(n)?n:0; }
+function str(v){ return (v==null||/^#(N\/A|VALUE|REF|NAME)/i.test(String(v)))?'':String(v); }
+function esc(s){ return str(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+function parseParams(p){
+  var m={s:{},has:{},els:[]}, el=null;
+  if(!p||!p.length) return m;
+  if(Array.isArray(p[0])) p=[].concat.apply([],p);
+  for(var i=0;i+1<p.length;i+=2){
+    var t=str(p[i]).trim(), v=p[i+1]; if(!t) continue;
+    switch(t){
+      case 'V': case 'C': case 'Q': case 'Q_C': case 'MS': case 'MS_C': case 'MP': case 'MP_C': m.s[t]=num(v); m.has[t]=true; break;
+      case 'EL': el={name:str(v),v:0,c:0}; m.els.push(el); break;
+      case 'e_v': if(el) el.v=num(v); break;
+      case 'e_c': if(el) el.c=num(v); break;
+      default: m.s[t]=v;
+    }
+  }
+  return m;
+}
+
+function fmt(v,u){ v=num(v); u=str(u);
+  if(u==='%') return (v*100).toFixed(1)+' %';
+  var a=Math.abs(v);   // 2026-12-01: the scale follows the value (88K is 88K, not 0.1M; 1,000K is 1M), "K" / "M" only allow K
+  var x, s=a>=1e12?'T':a>=1e9?'B':a>=1e6?'M':(a>=1e4||(a>=1e3&&(u==='K'||u==='M')))?'K':'';
+  if(s){ var d_=s==='K'?1:2, n_=+(v/{T:1e12,B:1e9,M:1e6,K:1e3}[s]).toFixed(d_);   // 1.05M, 21.48M: two decimals in M like the KPI cards
+    if(Math.abs(n_)>=1000&&s!=='T'){ s={K:'M',M:'B',B:'T'}[s]; d_=2; n_=+(v/{T:1e12,B:1e9,M:1e6}[s]).toFixed(d_); }   // 999,960 is 1M, never 1000K
+    x=n_.toFixed(d_); return x.replace(/0+$/,'').replace(/\.$/,'')+s; }
+  return (a<100&&v!==Math.round(v))?v.toFixed(2):Math.round(v).toLocaleString('en-US'); }
+function sfmt(v,unit){ return (v>0?'+':'')+fmt(v,unit); }
+function pc(a,b){ return b?(a-b)/Math.abs(b)*100:null; }
+function tag(d,u,cost){ if(d===null) return '<span class="neu">n/a</span>';
+  var c=Math.abs(d)<0.05?'neu':((d>0)!==!!cost?'pos':'neg');
+  return '<span class="'+c+'">'+(d>0?'+':'')+d.toFixed(1)+(u||' %')+'</span>'; }
+
+function render(m){
+  var root=document.getElementById('root'), unit=str(m.s.UNIT), cost=num(m.s.COST)>0;
+  var V=esc(m.s.SER_V), C=esc(m.s.SER_C), L=esc(m.s.L)||'Value', v=num(m.s.V), c=num(m.s.C);
+  if(!v&&!c){ root.innerHTML='<div class="nodata">No data for this selection. Check the filters.</div>'; return; }
+  var out=[], d=pc(v,c);
+  var head=L+' '+V+' '+fmt(v,unit)+' '+tag(d,' %',cost)+' against '+C+' ('+fmt(c,unit)+').';
+  if(m.els.length){
+    var ch=m.els.map(function(e){return {n:e.name,d:e.v-e.c,v:e.v};});
+    var up=ch.filter(function(x){return x.d>0;}).sort(function(a,b){return b.d-a.d;});
+    var dn=ch.filter(function(x){return x.d<0;}).sort(function(a,b){return a.d-b.d;});
+    var cu=cost?'neg':'pos', cd=cost?'pos':'neg';
+    if(up.length) out.push('Largest increase: <b>'+esc(up[0].n)+'</b> <span class="'+cu+'">'+sfmt(up[0].d,unit)+'</span>'+
+                           (up[1]?', then '+esc(up[1].n)+' '+sfmt(up[1].d,unit):'')+'.');
+    if(dn.length) out.push('Largest decrease: <b>'+esc(dn[0].n)+'</b> <span class="'+cd+'">'+sfmt(dn[0].d,unit)+'</span>'+
+                           (dn[1]?', then '+esc(dn[1].n)+' '+sfmt(dn[1].d,unit):'')+'.');
+    if(!up.length&&!dn.length) out.push('No listed member changed against '+C+'.');
+    var tot=0, neg=false; m.els.forEach(function(e){ tot+=e.v; if(e.v<0) neg=true; });
+    var big=m.els.slice().sort(function(a,b){return b.v-a.v;})[0];
+    if(big&&tot>0&&!neg&&big.v>0) out.push('<b>'+esc(big.name)+'</b> is the largest listed member with '+Math.round(big.v/tot*100)+' % of the listed '+V+'.');
+  }
+  if(m.has.Q&&m.has.Q_C){
+    var q=num(m.s.Q), qc=num(m.s.Q_C), lq=esc(m.s.L_Q)||'units';
+    if(q&&qc&&c){ var p=v/q, pcmp=c/qc, vol=(q-qc)*pcmp, pr=(p-pcmp)*q;   // vol + pr = v - c exactly
+      out.push(lq+' '+tag(pc(q,qc),' %',false)+' ('+fmt(q,'')+') and per unit '+tag(pc(p,pcmp),' %',cost)+': '+
+               (Math.abs(vol)>=Math.abs(pr)?'volume':'price')+' explains most of the change ('+sfmt(vol,unit)+' volume, '+sfmt(pr,unit)+' price).'); }
+    else if(!q&&!qc) {}
+    else out.push(lq+' '+fmt(q,'')+' against '+fmt(qc,'')+' - no price and volume split (one side is empty).');
+  }
+  if(m.has.MS&&m.has.MP){
+    var ms=num(m.s.MS), mp=num(m.s.MP), msc=num(m.s.MS_C), mpc=num(m.s.MP_C), lm=esc(m.s.L_M)||'Margin';
+    if(ms){ var g=mp/ms*100;
+      out.push(lm+' '+g.toFixed(1)+' %'+(msc?' '+tag(g-mpc/msc*100,' pp',false)+' against '+(mpc/msc*100).toFixed(1)+' % in '+C:'')+'.'); }
+  }
+  root.innerHTML='<div class="head">'+head+'</div>'+(out.length?'<ul><li>'+out.join('</li><li>')+'</li></ul>':'');
+}
+function __exec(params){ try{ render(parseParams(params)); }
+  catch(e){ document.getElementById('root').innerHTML='<div class="nodata">Widget error: '+esc(e.message)+'</div>'; } }
+</script></body></html>

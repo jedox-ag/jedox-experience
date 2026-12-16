@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<!--
+  Certified Ranked list widget of wss_compile.py (3.0.0 Round I, opt-in): panel "type": "ranked". DISPLAY ONLY.
+  Members ranked by the version value (8 px inside the row band on both sides - finalise): rank, name, a bar in the version colour with a tick at the comparison, the version and the comparison values (the base values) and the change.
+  FEED TAGS: SER_V / SER_C  the version / comparison labels   UNIT  "" | "K" | "M" | "%"   COST  1 = lower is better
+    COL_V / COL_C  the scenario colours   H  the measure's label, h_v / h_c  its value at the selection
+    EL  a member's label, then  e_v  the version value  e_c  the comparison value
+  Every call of __exec redraws the widget from its feed (one innerHTML); a resize redraws it.
+-->
+<script type="application/json" id="jx-ranked">{"widget": "jx-ranked", "version": 1}</script>
+<style>
+  :root{--navy:#20355F;--grey:#9CA3AF;--pos:#16A34A;--neg:#DC2626;--ink:#212B36;--muted:#6E7881;--line:#E5E7EB;--axis:#445862;
+        --font:"Segoe UI",Arial,sans-serif}
+  html,body{margin:0;padding:0;background:#FFFFFF;font-family:var(--font);color:var(--ink);overflow:hidden;font-variant-numeric:tabular-nums}
+  #root{box-sizing:border-box;width:100%;height:100vh;padding:4px 8px;overflow:hidden}
+  svg{display:block}
+  svg text{font-family:var(--font)}
+  .nodata{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:60px;color:var(--muted);font-size:13px;text-align:center}
+</style></head>
+<body><div id="root"><div class="nodata">Waiting for data…</div></div>
+<script type="text/javascript">
+/* JX-DRAW v2 (3.0.0 Round F, 2026-12-02) - identical in every certified widget (tests/test_chart_look.py): sharp
+   drawing like the native charts - rects on whole pixels, 1 px axis-aligned lines on the half pixel, crispEdges on
+   both, geometricPrecision text, the tokens of the native look (axis / legend text 12 px #445862, grid #E5E7EB). */
+var JXD={axis:12,legend:12,ink:'#445862',grid:'#E5E7EB',base:'#D6D9DE'};
+function jxPx(v){ return Math.round(v); }
+function jxHalf(v){ return Math.floor(v)+0.5; }
+function jxRect(x,y,w,h,col){ var x0=jxPx(x), y0=jxPx(y), x1=jxPx(x+Math.max(0,w)), y1=jxPx(y+Math.max(0,h));
+  if(w>0&&x1===x0) x1=x0+1; if(h>0&&y1===y0) y1=y0+1;   // a sliver keeps 1 px (never lost to the rounding)
+  return '<rect x="'+x0+'" y="'+y0+'" width="'+Math.max(0,x1-x0)+'" height="'+Math.max(0,y1-y0)+'" fill="'+col+'" shape-rendering="crispEdges">'; }
+function jxLine(x1,y1,x2,y2,col,sw,dash){ var w=sw||1, ax=(x1===x2||y1===y2), odd=ax&&Math.round(w)%2===1;
+  if(odd&&y1===y2){ y1=y2=jxHalf(y1); x1=jxPx(x1); x2=jxPx(x2); }
+  else if(odd&&x1===x2){ x1=x2=jxHalf(x1); y1=jxPx(y1); y2=jxPx(y2); }
+  var f=function(v){ return (Math.round(v*10)/10).toString(); };
+  return '<line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'" stroke="'+col+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+
+    (ax?' shape-rendering="crispEdges"':'')+'/>'; }
+function jxSvg(w,h){ return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" text-rendering="geometricPrecision">'; }
+/* /JX-DRAW */
+var NAVY='#20355F',GREY='#9CA3AF',POS='#16A34A',NEG='#DC2626',INK='#212B36',MUT='#6E7881',LINE='#E5E7EB',AXIS='#445862',WHITE='#FFFFFF';
+function num(v){ if(v===''||v==null) return 0; if(typeof v==='number') return isFinite(v)?v:0;
+  var s=String(v); if(/^#|N\/A|VALUE|REF/i.test(s)) return 0; var n=parseFloat(s.replace(/[^0-9.\-eE]/g,'')); return isFinite(n)?n:0; }
+function str(v){ return (v==null||/^#(N\/A|VALUE|REF|NAME)/i.test(String(v)))?'':String(v); }
+function esc(s){ return str(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function colOf(v,d){ var c=str(v).trim(); return /^#[0-9A-Fa-f]{6}$/.test(c)?c:d; }
+function parseParams(p){
+  var m={s:{},els:[]}, el=null;
+  if(!p||!p.length) return m;
+  if(Array.isArray(p[0])) p=[].concat.apply([],p);
+  for(var i=0;i+1<p.length;i+=2){
+    var t=str(p[i]).trim(), v=p[i+1]; if(!t) continue;
+    switch(t){
+      case 'EL': el={n:str(v).trim(),v:0,c:0}; m.els.push(el); break;
+      case 'e_v': if(el) el.v=num(v); break;
+      case 'e_c': if(el) el.c=num(v); break;
+      case 'h_v': m.s.h_v=num(v); break;
+      case 'h_c': m.s.h_c=num(v); break;
+      default: m.s[t]=v;
+    }
+  }
+  return m;
+}
+function fmt(v,u){ if(u==='%') return (v*100).toFixed(1)+' %'; var a=Math.abs(v), s=a>=1e9?'B':a>=1e6?'M':(a>=1e4||(a>=1e3&&(u==='K'||u==='M')))?'K':'';
+  if(s) return (v/{B:1e9,M:1e6,K:1e3}[s]).toFixed(1).replace(/\.0$/,'')+s; return Math.round(v).toLocaleString('en-US'); }
+function chg(a,b,u){ if(u==='%') return {t:((a-b)*100>0?'+':'')+((a-b)*100).toFixed(1)+' pp',d:a-b}; if(!b) return {t:'–',d:null}; var d=(a-b)/Math.abs(b)*100;
+  return {t:Math.abs(d)>999?(d>0?'>+999 %':'<-999 %'):(d>0?'+':'')+d.toFixed(1)+' %',d:d}; }   // a capped text: the column never overflows
+function good(d,cost){ return d===null||d===0?null:(cost?d<0:d>0); }
+function tone(g){ return g===null?MUT:g?POS:NEG; }
+function tw(s,px,b){ return str(s).length*px*(b?0.62:0.56); }
+function fit(s,w,px,b){ s=str(s); if(tw(s,px,b)<=w) return s; var n=Math.max(1,Math.floor(w/(px*(b?0.62:0.56)))-1); return s.slice(0,n)+'…'; }
+function T(x,y,s,px,col,anc,b,tip){ return '<text x="'+(Math.round(x*10)/10)+'" y="'+(Math.round(y*10)/10)+'" font-size="'+px+'" fill="'+col+'"'+(anc?' text-anchor="'+anc+'"':'')+
+  (b?' font-weight="600"':'')+'>'+esc(s)+(tip?'<title>'+esc(tip)+'</title>':'')+'</text>'; }
+function box(){ var r=document.getElementById('root'); var W=(r&&r.clientWidth)||480, H=(r&&r.clientHeight)||300;
+  return {w:Math.max(160,Math.floor(W-16)), h:Math.max(90,Math.floor(H-8))}; }
+function nodata(t){ document.getElementById('root').innerHTML='<div class="nodata">'+esc(t||'No data for this selection. Check the filters.')+'</div>'; }
+function legend(m,y,W,px,extra){   // centred, as the native legend: a filled dot = the version, a hollow one = the comparison
+  var room=(W-(extra?tw(extra,px)+12:0)-60)/(str(m.s.SER_C)?2:1), a=fit(str(m.s.SER_V),room,px), b=fit(str(m.s.SER_C),room,px);   // never past the card
+  var wa=tw(a,px)+18, wb=b?tw(b,px)+18:0, wx=extra?tw(extra,px)+12:0, x=Math.max(0,(W-wa-wb-wx-(b?18:0))/2), o='';
+  o+='<circle cx="'+(x+5)+'" cy="'+(y-4)+'" r="5" fill="'+colOf(m.s.COL_V,NAVY)+'"/>'+T(x+14,y,a,px,AXIS); x+=wa+18;
+  if(b){ o+='<circle cx="'+(x+5)+'" cy="'+(y-4)+'" r="4" fill="'+WHITE+'" stroke="'+colOf(m.s.COL_C,GREY)+'" stroke-width="2"/>'+T(x+14,y,b,px,AXIS); x+=wb; }
+  if(extra) o+=T(x+12,y,extra,px,MUT);
+  return o; }
+
+function render(m){
+  LAST=m; var u=str(m.s.UNIT), cost=num(m.s.COST)===1, els=m.els.filter(function(e){return e.n&&(e.v||e.c);});
+  if(!els.length){ nodata(); return; }
+  els=els.slice().sort(function(a,b){ return b.v-a.v; });   // ranked by the version value
+  var B=box(), W=B.w, H=B.h, px=12, top=24, room=H-top, fitn=Math.max(1,Math.floor(room/22)), more=0, hc=!!str(m.s.SER_C);
+  if(els.length>fitn){ more=els.length-fitn; els=els.slice(0,fitn); }
+  var n=els.length, rh=room/n, mx=Math.max.apply(null,[1e-9].concat(els.map(function(e){return Math.max(Math.abs(e.v),Math.abs(e.c));})));
+  var pd=8, rk=pd+22, nw=Math.min(160,Math.max(70,W*0.24)), cw=hc?Math.max(56,tw('000.0M',px)+8):0, dw=hc?62:0, vw=Math.max(56,tw('000.0M',px)+8);
+  var x0=rk+nw+8, bw=Math.max(40,W-x0-vw-cw-dw-12-pd), bh=Math.max(6,Math.min(18,rh*0.5));
+  var o=jxSvg(W,H)+legend(m,14,W,px,more?'+'+more+' more':'');
+  els.forEach(function(e,i){ var cy=top+rh*i+rh/2, c=chg(e.v,e.c,u), g=good(e.v-e.c,cost), l=Math.abs(e.v)/mx*bw, lc=Math.abs(e.c)/mx*bw;
+    if(i%2===0) o+=jxRect(0,top+rh*i,W,rh,'#F5F5F8')+'</rect>';   // a faint band per second row
+    o+=T(pd,cy+4,String(i+1),px,MUT)+T(rk,cy+4,fit(e.n,nw,px),px,INK,'',false,e.n);
+    o+=jxRect(x0,cy-bh/2,l,bh,e.v<0?NEG:colOf(m.s.COL_V,NAVY))+'<title>'+esc(e.n)+' · '+esc(m.s.SER_V)+' '+fmt(e.v,u)+'</title></rect>';
+    if(hc) o+=jxRect(x0+lc-1,cy-bh/2-3,3,bh+6,colOf(m.s.COL_C,GREY))+'<title>'+esc(m.s.SER_C)+' '+fmt(e.c,u)+'</title></rect>';
+    var xr=x0+bw+8+vw; o+=T(xr,cy+4,fmt(e.v,u),px,INK,'end',true);
+    if(hc){ o+=T(xr+cw,cy+4,fmt(e.c,u),px,MUT,'end')+T(W-pd,cy+4,c.t,px,tone(g),'end'); } });
+  document.getElementById('root').innerHTML=o+'</svg>';
+}
+var LAST=null;
+function __exec(params){ try{ render(parseParams(params)); }
+  catch(e){ document.getElementById('root').innerHTML='<div class="nodata">Widget error: '+esc(e.message)+'</div>'; } }
+if(window.ResizeObserver){ new ResizeObserver(function(){ if(LAST) try{ render(LAST); }catch(e){} }).observe(document.body); }
+</script></body></html>

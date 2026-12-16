@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<!--
+  Certified Write-back Planner widget of wss_compile.py (3.0.0, opt-in): panel "type": "planner". It plans the values of
+  ONE element (the report's filter selection, e.g. a product) in a cube without a time dimension (a pricing cube: List
+  Price, Discount %, Standard Cost) - NO splash: the sheet writes only when the element is a base element.
+  The compiler writes its feed (col A = tag, col B = value) on the widget's own hidden sheet and the guarded write cells
+  below it (D50 = the target of __set; D51 the live stamp, D52 the writable flag, the parser, the guard, one
+  PALO.SETDATAIF per measure with splash FALSE). Save sends ONE payload "<stamp>~<v1>~<v2>~...~" (each value x 10000 as a
+  whole number - no decimal separator, no locale - and empty for a value that did not change), then disarms it after
+  1.5 s ("__off~"), so a recalculation never writes again. The feed re-reads the cube: the widget shows the saved values.
+  FEED TAGS (read by name):
+    SER_V  the written version's label       SER_R  the reference version's label (absent: no reference column)
+    EL     the planned element's label        STAMP  the live stamp (version^element) the payload must carry
+    WR     1 = writable (not Actual, a base element), else 0      BASE  1 = a base element
+    M      starts a measure; value = its label   m_k "pct" | "num"   m_v the current value   m_r the reference value
+-->
+<script type="application/json" id="jx-planner">{"widget": "jx-planner", "version": 1}</script>
+<style>
+  :root{--navy:#20355F;--grey:#9CA3AF;--pink:#ED1979;--pos:#16A34A;--neg:#DC2626;--ink:#212B36;--muted:#6E7881;--line:#E5E7EB;
+        --track:#F5F5F8;--input:#E9F3F7;--font:"Segoe UI",Arial,sans-serif}
+  html,body{margin:0;padding:0;background:#FFFFFF;font-family:var(--font);color:var(--ink);overflow:hidden}
+  #root{box-sizing:border-box;width:100%;height:100vh;padding:4px 8px;display:flex;flex-direction:column;gap:8px}
+  .top{display:flex;align-items:center;gap:8px;min-width:0}
+  .el{font-size:13px;font-weight:600;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0}
+  .chip{flex:0 0 auto;font-size:12px;font-weight:600;border-radius:10px;padding:3px 9px;background:var(--track);color:var(--muted);white-space:nowrap}
+  .chip.ok{background:#E9F3F7;color:var(--navy)}
+  table{border-collapse:collapse;width:100%;table-layout:fixed}
+  th{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;text-align:right;padding:4px 4px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  th:first-child,td:first-child{text-align:left}
+  td{font-size:12px;padding:4px 6px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #F0F1F3}
+  td:first-child{font-weight:500}
+  input{box-sizing:border-box;width:100%;font-family:var(--font);font-size:12px;text-align:right;color:var(--ink);background:var(--input);border:1px solid #E6E8EC;border-radius:4px;padding:3px 6px}
+  input:disabled{background:#F2F2F2;color:var(--muted)}
+  .pos{color:var(--pos)}.neg{color:var(--neg)}.neu{color:var(--muted)}
+  .bar{display:flex;align-items:center;gap:8px}
+  button{font-family:var(--font);font-size:12px;font-weight:600;border-radius:6px;padding:5px 14px;cursor:pointer}
+  .save{background:var(--navy);color:#FFFFFF;border:1px solid var(--navy)}
+  .save:disabled{background:var(--grey);border-color:var(--grey);cursor:default}
+  .reset{background:#FFFFFF;color:var(--navy);border:1px solid var(--navy)}
+  .msg{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0}
+  .nodata{display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:var(--muted);font-size:13px}
+</style></head>
+<body><div id="root"><div class="nodata">Waiting for data…</div></div>
+<script type="text/javascript">
+/* JX-DRAW v2 (3.0.0 Round F, 2026-12-02) - identical in every certified widget (tests/test_chart_look.py): sharp
+   drawing like the native charts - rects on whole pixels, 1 px axis-aligned lines on the half pixel, crispEdges on
+   both, geometricPrecision text, the tokens of the native look (axis / legend text 12 px #445862, grid #E5E7EB). */
+var JXD={axis:12,legend:12,ink:'#445862',grid:'#E5E7EB',base:'#D6D9DE'};
+function jxPx(v){ return Math.round(v); }
+function jxHalf(v){ return Math.floor(v)+0.5; }
+function jxRect(x,y,w,h,col){ var x0=jxPx(x), y0=jxPx(y), x1=jxPx(x+Math.max(0,w)), y1=jxPx(y+Math.max(0,h));
+  if(w>0&&x1===x0) x1=x0+1; if(h>0&&y1===y0) y1=y0+1;   // a sliver keeps 1 px (never lost to the rounding)
+  return '<rect x="'+x0+'" y="'+y0+'" width="'+Math.max(0,x1-x0)+'" height="'+Math.max(0,y1-y0)+'" fill="'+col+'" shape-rendering="crispEdges">'; }
+function jxLine(x1,y1,x2,y2,col,sw,dash){ var w=sw||1, ax=(x1===x2||y1===y2), odd=ax&&Math.round(w)%2===1;
+  if(odd&&y1===y2){ y1=y2=jxHalf(y1); x1=jxPx(x1); x2=jxPx(x2); }
+  else if(odd&&x1===x2){ x1=x2=jxHalf(x1); y1=jxPx(y1); y2=jxPx(y2); }
+  var f=function(v){ return (Math.round(v*10)/10).toString(); };
+  return '<line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'" stroke="'+col+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+
+    (ax?' shape-rendering="crispEdges"':'')+'/>'; }
+function jxSvg(w,h){ return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" text-rendering="geometricPrecision">'; }
+/* /JX-DRAW */
+function num(v){ if(v===''||v==null) return 0; if(typeof v==='number') return isFinite(v)?v:0;
+  var s=String(v); if(/^#|N\/A|VALUE|REF/i.test(s)) return 0; var n=parseFloat(s.replace(/[^0-9.\-eE]/g,'')); return isFinite(n)?n:0; }
+function str(v){ return (v==null||/^#(N\/A|VALUE|REF|NAME)/i.test(String(v)))?'':String(v); }
+function esc(s){ return str(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+function parseParams(p){
+  var m={s:{},ms:[]}, cur=null;
+  if(!p||!p.length) return m;
+  if(Array.isArray(p[0])) p=[].concat.apply([],p);
+  for(var i=0;i+1<p.length;i+=2){
+    var t=str(p[i]).trim(), v=p[i+1]; if(!t) continue;
+    switch(t){
+      case 'M': cur={label:str(v),k:'num',v:0,r:null}; m.ms.push(cur); break;
+      case 'm_k': if(cur) cur.k=str(v)==='pct'?'pct':'num'; break;
+      case 'm_v': if(cur) cur.v=num(v); break;
+      case 'm_r': if(cur) cur.r=num(v); break;
+      case 'WR': case 'BASE': m.s[t]=num(v); break;
+      default: m.s[t]=v;
+    }
+  }
+  return m;
+}
+
+var M=null, SENT=null, OFF=null, PEND=null, MSG='', DIRTY={}, LAST='';
+function shown(x,k){ return k==='pct'?(x*100).toFixed(2)+' %':x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+// the input box shows the value at the precision the payload carries (x 10000), so an untouched box is never re-written rounded
+function edit(x,k){ return k==='pct'?(Math.round(x*10000)/100).toString():(Math.round(x*10000)/10000).toString(); }
+function readIn(i,k){   // the typed value in the cube's unit (a % is typed as 5.15 and stored as 0.0515); null = not typed, NaN = not a number
+  var e=document.getElementById('in_'+i); if(!e||e.value==null) return null;
+  var s=String(e.value).trim().replace(/\s/g,''); if(s==='') return null;
+  if(s.indexOf(',')>=0&&s.indexOf('.')>=0) return NaN;     // 4,400.00 / 4.400,00: a thousands separator - refused, never guessed
+  if(/,\d{3}(\D|$)/.test(s)) return NaN;                    // 4,400: thousands or decimals? refused
+  s=s.replace(',','.');
+  if(!/^-?\d*\.?\d+$/.test(s)) return NaN;
+  var x=parseFloat(s); return k==='pct'?x/100:x;
+}
+function enc(x){ return String(Math.round(x*10000)); }   // a whole number: no decimal separator reaches the sheet
+function untouched(i,q){ var e=document.getElementById('in_'+i); return !e||e.value==null||String(e.value).trim()===edit(q.v,q.k); }
+function changes(){
+  var out=[], bad=false;
+  M.ms.forEach(function(q,i){
+    if(untouched(i,q)){ out.push(''); return; }
+    var x=readIn(i,q.k);
+    if(x===null){ out.push(''); return; }
+    if(isNaN(x)){ bad=true; out.push(''); return; }
+    out.push(enc(x)===enc(q.v)?'':enc(x)); });
+  return bad?null:out;
+}
+function delta(i){
+  var q=M.ms[i], x=untouched(i,q)?null:readIn(i,q.k), e=document.getElementById('d_'+i); if(!e) return;
+  if(x===null||isNaN(x)||enc(x)===enc(q.v)){ e.innerHTML='<span class="neu">–</span>'; return; }
+  var d=q.k==='pct'?(x-q.v)*100:(q.v?(x-q.v)/Math.abs(q.v)*100:0), c=Math.abs(d)<0.005?'neu':(d>0?'pos':'neg');
+  e.innerHTML='<span class="'+c+'">'+(d>0?'+':'')+d.toFixed(2)+(q.k==='pct'?' pp':' %')+'</span>';
+}
+function typed(i){ var e=document.getElementById('in_'+i); if(e&&e.value!=null) DIRTY[i]=String(e.value); delta(i); }
+function save(){
+  if(!M||!(M.s.WR>0)) return;
+  var ch=changes();
+  if(ch===null){ MSG='A value is not a number - type digits only, no thousands separator (5.15 or 4300).'; status(); return; }
+  if(ch.join('')===''){ MSG='Nothing changed.'; status(); return; }
+  SENT={stamp:str(M.s.STAMP),vals:ch};
+  if(typeof __set==='function') __set(str(M.s.STAMP)+'~'+ch.join('~')+'~');
+  MSG='Saving to '+str(M.s.SER_V)+'…'; status();
+  if(OFF) clearTimeout(OFF);
+  OFF=setTimeout(function(){ OFF=null; if(typeof __set==='function') __set('__off~'); }, 1500);   // disarm: the stamp no longer matches
+  if(PEND) clearTimeout(PEND);
+  PEND=setTimeout(function(){ PEND=null; if(SENT){ SENT=null; MSG='Not confirmed by the cube - check the values (is the version locked?).'; status(); } }, 6000);
+}
+function reset(){ if(!M) return; DIRTY={}; M.ms.forEach(function(q,i){ var e=document.getElementById('in_'+i); if(e) e.value=edit(q.v,q.k); delta(i); }); MSG=''; status(); }
+function status(){ var e=document.getElementById('msg'); if(e) e.innerHTML=esc(MSG); }
+function draw(){
+  var m=M, root=document.getElementById('root');
+  if(!m||!m.ms.length){ root.innerHTML='<div class="nodata">No data for this selection. Check the filters.</div>'; return; }
+  var wr=m.s.WR>0, ref=str(m.s.SER_R), h='<div class="top"><div class="el">'+esc(m.s.EL)+'</div><div class="chip'+(wr?' ok':'')+'">'+
+    (wr?'Writes '+esc(m.s.SER_V):(m.s.BASE>0?esc(m.s.SER_V)+' is read-only':'Pick a single element to plan'))+'</div></div>';
+  h+='<table><tr><th style="width:28%">Measure</th>'+(ref?'<th>'+esc(ref)+'</th>':'')+'<th>'+esc(m.s.SER_V)+'</th><th>New</th><th style="width:16%">Change</th></tr>';
+  m.ms.forEach(function(q,i){
+    var v=(i in DIRTY)?DIRTY[i]:edit(q.v,q.k);   // a recalculation keeps what the planner is typing (same selection)
+    h+='<tr><td>'+esc(q.label)+'</td>'+(ref?'<td>'+(q.r===null?'':shown(q.r,q.k))+'</td>':'')+'<td>'+shown(q.v,q.k)+'</td>'+
+       '<td><input id="in_'+i+'" value="'+esc(v)+'"'+(wr?'':' disabled')+' oninput="typed('+i+')" onkeydown="if(event.key===\'Enter\')save()"></td>'+
+       '<td id="d_'+i+'"></td></tr>'; });
+  h+='</table><div class="bar"><button class="save" onclick="save()"'+(wr?'':' disabled')+'>Save to '+esc(m.s.SER_V)+'</button>'+
+     '<button class="reset" onclick="reset()">Reset</button><div class="msg" id="msg"></div></div>';
+  root.innerHTML=h;
+  m.ms.forEach(function(q,i){ delta(i); });
+  status();
+}
+function __exec(params){
+  var m=parseParams(params), st=str(m.s.STAMP);
+  if(st!==LAST){ DIRTY={}; LAST=st; }   // another element or version: nothing typed carries over
+  if(SENT&&SENT.stamp===st){   // the feed re-read the cube: every sent value is there = saved
+    var ok=true; SENT.vals.forEach(function(x,i){ if(x!==''&&(!m.ms[i]||enc(m.ms[i].v)!==x)) ok=false; });
+    if(ok){ MSG='Saved to '+str(m.s.SER_V)+'.'; SENT=null; DIRTY={}; if(PEND){ clearTimeout(PEND); PEND=null; } }
+  } else if(SENT){ SENT=null; MSG=''; }
+  M=m; draw();
+}
+</script></body></html>

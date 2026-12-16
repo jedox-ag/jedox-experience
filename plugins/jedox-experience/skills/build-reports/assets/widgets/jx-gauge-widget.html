@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<!--
+  Certified Gauge widget of wss_compile.py (3.0.0 chart round 1, opt-in): panel "type": "gauge". DISPLAY ONLY.
+  One value against its target on a half-ring; the coloured ranges are the thresholds the SPEC gives as shares of the
+  target (never invented): below the first red, between amber, above the last green (a cost: the other way round).
+  FEED TAGS (read by name):
+    SER_V  the version label   SER_C  the comparison label (absent: no comparison line)   L  the measure's Name
+    L_T    the target label    UNIT  "" | "K" | "M" | "%"   COST  1 = lower is better
+    THRESH "0.9;1;" thresholds as shares of the target       V  the value   T  the target (0 / empty = no target)
+    C      the comparison's value
+  Every call of __exec redraws the widget from its feed (one innerHTML, no listener added, no timer).
+-->
+<script type="application/json" id="jx-gauge">{"widget": "jx-gauge", "version": 1}</script>
+<style>
+  :root{--navy:#20355F;--grey:#9CA3AF;--pink:#ED1979;--pos:#16A34A;--neg:#DC2626;--ink:#212B36;--muted:#6E7881;--line:#E5E7EB;
+        --font:"Segoe UI",Arial,sans-serif}
+  html,body{margin:0;padding:0;background:#FFFFFF;font-family:var(--font);color:var(--ink);overflow:hidden}
+  #root{box-sizing:border-box;width:100%;height:100vh;padding:4px 8px;overflow:hidden}
+  svg{display:block}
+  svg text{font-family:var(--font)}
+  .nodata{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:60px;color:var(--muted);font-size:13px;text-align:center}
+</style></head>
+<body><div id="root"><div class="nodata">Waiting for data…</div></div>
+<script type="text/javascript">
+/* JX-DRAW v2 (3.0.0 Round F, 2026-12-02) - identical in every certified widget (tests/test_chart_look.py): sharp
+   drawing like the native charts - rects on whole pixels, 1 px axis-aligned lines on the half pixel, crispEdges on
+   both, geometricPrecision text, the tokens of the native look (axis / legend text 12 px #445862, grid #E5E7EB). */
+var JXD={axis:12,legend:12,ink:'#445862',grid:'#E5E7EB',base:'#D6D9DE'};
+function jxPx(v){ return Math.round(v); }
+function jxHalf(v){ return Math.floor(v)+0.5; }
+function jxRect(x,y,w,h,col){ var x0=jxPx(x), y0=jxPx(y), x1=jxPx(x+Math.max(0,w)), y1=jxPx(y+Math.max(0,h));
+  if(w>0&&x1===x0) x1=x0+1; if(h>0&&y1===y0) y1=y0+1;   // a sliver keeps 1 px (never lost to the rounding)
+  return '<rect x="'+x0+'" y="'+y0+'" width="'+Math.max(0,x1-x0)+'" height="'+Math.max(0,y1-y0)+'" fill="'+col+'" shape-rendering="crispEdges">'; }
+function jxLine(x1,y1,x2,y2,col,sw,dash){ var w=sw||1, ax=(x1===x2||y1===y2), odd=ax&&Math.round(w)%2===1;
+  if(odd&&y1===y2){ y1=y2=jxHalf(y1); x1=jxPx(x1); x2=jxPx(x2); }
+  else if(odd&&x1===x2){ x1=x2=jxHalf(x1); y1=jxPx(y1); y2=jxPx(y2); }
+  var f=function(v){ return (Math.round(v*10)/10).toString(); };
+  return '<line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'" stroke="'+col+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+
+    (ax?' shape-rendering="crispEdges"':'')+'/>'; }
+function jxSvg(w,h){ return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" text-rendering="geometricPrecision">'; }
+/* /JX-DRAW */
+var NAVY='#20355F',GREY='#9CA3AF',PINK='#ED1979',POS='#16A34A',NEG='#DC2626',AMB='#F59E0B',INK='#212B36',MUT='#6E7881',
+    LINE='#E5E7EB',AXIS='#445862',TRACK='#F5F5F8',WHITE='#FFFFFF';
+function num(v){ if(v===''||v==null) return 0; if(typeof v==='number') return isFinite(v)?v:0;
+  var s=String(v); if(/^#|N\/A|VALUE|REF/i.test(s)) return 0; var n=parseFloat(s.replace(/[^0-9.\-eE]/g,'')); return isFinite(n)?n:0; }
+function str(v){ return (v==null||/^#(N\/A|VALUE|REF|NAME)/i.test(String(v)))?'':String(v); }
+function has(v){ if(typeof v==='number') return isFinite(v); return /^\s*-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i.test(str(v)); }
+function esc(s){ return str(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function colOf(v,d){ var c=str(v).trim(); return /^#[0-9A-Fa-f]{6}$/.test(c)?c:d; }
+function tw(s,px,b){ return str(s).length*px*(b?0.62:0.56); }   // a safe (wide) Segoe UI estimate
+function fit(s,w,px,b){ s=str(s); if(tw(s,px,b)<=w) return s; var n=Math.max(1,Math.floor(w/(px*(b?0.62:0.56)))-1); return s.slice(0,n)+'…'; }
+function wrap(s,w,px,b,mx){   // at most mx lines; only a label longer than mx lines is shortened (its full text in a tooltip)
+  s=str(s).trim(); if(tw(s,px,b)<=w||mx<2) return [fit(s,w,px,b)];
+  var ws=s.split(/\s+/), L=[], cur='';
+  for(var i=0;i<ws.length&&i<200;i++){ var t=cur?cur+' '+ws[i]:ws[i]; if(!cur||tw(t,px,b)<=w) cur=t; else { L.push(cur); cur=ws[i]; } }
+  if(cur) L.push(cur);
+  if(L.length>mx) L=L.slice(0,mx-1).concat([L.slice(mx-1).join(' ')]);
+  for(var j=0;j<L.length;j++) L[j]=fit(L[j],w,px,b);
+  return L; }
+function labw(ns,px,W,nl,lo,hi){   // the label column: as wide as the longest label, else grown (to hi) until every label fits nl lines
+  var mx=0, i, k; for(i=0;i<ns.length;i++) mx=Math.max(mx,tw(ns[i],px)); var lw=Math.min(Math.ceil(mx)+12,Math.floor(W*lo));
+  for(k=0;k<80&&lw<W*hi;k++){ var ok=true; for(i=0;i<ns.length;i++) if(cut(wrap(ns[i],lw-10,px,false,nl))){ ok=false; break; } if(ok) break; lw+=6; }
+  return Math.min(lw,Math.floor(W*hi)); }
+function cut(L){ for(var i=0;i<L.length;i++) if(L[i].slice(-1)==='…') return true; return false; }
+function fmt(v,u){ v=num(v); u=str(u);
+  if(u==='%') return (v*100).toFixed(1)+' %';
+  var a=Math.abs(v);   // 2026-12-01: the scale follows the value (88K is 88K, not 0.1M; 1,000K is 1M), "K" / "M" only allow K
+  var x, s=a>=1e12?'T':a>=1e9?'B':a>=1e6?'M':(a>=1e4||(a>=1e3&&(u==='K'||u==='M')))?'K':'';
+  if(s){ x=(v/{T:1e12,B:1e9,M:1e6,K:1e3}[s]).toFixed(1); return x.replace(/\.0$/,'')+s; }
+  return (a<100&&v!==Math.round(v))?v.toFixed(2):Math.round(v).toLocaleString('en-US'); }
+function sg(x,d){ return (x>0?'+':'')+x.toFixed(d); }
+function pc(x){ return (x*100).toFixed(1)+' %'; }
+function f1(x){ return (Math.round(x*10)/10).toString(); }
+function T(x,y,s,px,col,anc,b,tip){ var t='<text x="'+f1(x)+'" y="'+f1(y)+'" font-size="'+px+'" fill="'+col+'"'+(anc?' text-anchor="'+anc+'"':'')+
+  (b?' font-weight="600"':'')+'>'+esc(s)+(tip?'<title>'+esc(tip)+'</title>':'')+'</text>'; return t; }
+function R(x,y,w,h,col,tip){ return jxRect(x,y,w,h,col)+(tip?'<title>'+esc(tip)+'</title>':'')+'</rect>'; }   // JX-DRAW: whole pixels
+function Ln(x1,y1,x2,y2,col,sw,dash){ return jxLine(x1,y1,x2,y2,col,sw,dash); }   // JX-DRAW: 1 px lines on the half pixel
+function lab(s,x,cy,w,px,col,anc,mx,b){   // a label of up to mx lines centred on cy
+  var L=wrap(s,w,px,b,mx), o='', y0=cy-(L.length-1)*px*0.6+px*0.35;
+  for(var i=0;i<L.length;i++) o+=T(x,y0+i*px*1.2,L[i],px,col,anc,b,cut(L)?s:'');
+  return o; }
+function box(){ var r=document.getElementById('root'); var W=(r&&r.clientWidth)||480, H=(r&&r.clientHeight)||300;
+  return {w:Math.max(160,Math.floor(W-16)), h:Math.max(90,Math.floor(H-8))}; }
+function svg(B,body){ return jxSvg(B.w,B.h)+body+'</svg>'; }
+function nodata(t){ document.getElementById('root').innerHTML='<div class="nodata">'+esc(t||'No data for this selection. Check the filters.')+'</div>'; }
+function nice(lo,hi,n){ if(!(hi>lo)) hi=lo+1; var r=(hi-lo)/n, p=Math.pow(10,Math.floor(Math.log(r)/Math.LN10)), f=r/p,
+  st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p, a=Math.floor(lo/st+1e-9)*st, b=Math.ceil(hi/st-1e-9)*st, t=[];
+  for(var i=0;i<=40&&a+i*st<=b+st*1e-6;i++){ var v=a+i*st; t.push(Math.abs(v)<st*1e-6?0:v); }
+  return {lo:a,hi:b,t:t}; }
+function xlab(names,slot,px,Hmax){   // the x labels: straight, wrapped on two lines, or turned 40 degrees - never cut while they fit Hmax
+  var mx=0, i; for(i=0;i<names.length;i++) mx=Math.max(mx,tw(names[i],px));
+  if(mx<=slot-4) return {mode:0,h:px+8,len:slot-4};
+  var two=true; for(i=0;i<names.length;i++) if(wrap(names[i],slot-4,px,false,2).length>2||cut(wrap(names[i],slot-4,px,false,2))) two=false;
+  if(two&&slot>=36) return {mode:1,h:2*px+10,len:slot-4};
+  var len=Math.min(mx,(Hmax-px)/0.64); return {mode:2,h:Math.ceil(len*0.64+px+6),len:len}; }
+function xroom(X,x0,slot){   // the left room a turned label needs (it hangs down-left from its slot centre)
+  return X.mode===2?Math.ceil(X.len*0.77-slot/2-1):0; }
+function xtext(s,x,y,X,px){   // one x label at the slot centre x, below y
+  if(X.mode===0) return T(x,y+px+2,fit(s,X.len,px),px,MUT,'middle');
+  if(X.mode===1){ var L=wrap(s,X.len,px,false,2), o=''; for(var i=0;i<L.length;i++) o+=T(x,y+px+2+i*px*1.15,L[i],px,MUT,'middle',false,cut(L)?s:''); return o; }
+  var t=fit(s,X.len,px); return '<text x="'+f1(x+3)+'" y="'+f1(y+px)+'" font-size="'+px+'" fill="'+MUT+'" text-anchor="end" transform="rotate(-40 '+f1(x+3)+' '+f1(y+px)+')">'+
+    esc(t)+(t!==s?'<title>'+esc(s)+'</title>':'')+'</text>'; }
+
+function parseParams(p){
+  var m={s:{},v:0,t:0,c:0,hv:false,ht:false,hc:false,th:[]};
+  if(!p||!p.length) return m;
+  if(Array.isArray(p[0])) p=[].concat.apply([],p);
+  for(var i=0;i+1<p.length;i+=2){
+    var t=str(p[i]).trim(), v=p[i+1]; if(!t) continue;
+    switch(t){
+      case 'V': m.v=num(v); m.hv=has(v); break;
+      case 'T': m.t=num(v); m.ht=has(v)&&num(v)>0; break;
+      case 'C': m.c=num(v); m.hc=has(v); break;
+      case 'THRESH': m.th=str(v).split(/[;,]/).map(num).filter(function(x){return x>0;}).sort(function(a,b){return a-b;}).slice(0,2); break;
+      case 'SER_V': case 'SER_C': case 'L': case 'L_T': case 'UNIT': case 'COST': m.s[t]=v; break;
+      default: m.s[t]=v;
+    }
+  }
+  return m;
+}
+
+function arc(cx,cy,r,a0,a1,col,sw){   // a0 / a1 as shares 0..1 of the half-ring (0 = left)
+  var p=function(a){ var th=Math.PI*(1-a); return [cx+r*Math.cos(th),cy-r*Math.sin(th)]; }, s=p(a0), e=p(a1);
+  return '<path d="M'+f1(s[0])+' '+f1(s[1])+' A'+f1(r)+' '+f1(r)+' 0 0 1 '+f1(e[0])+' '+f1(e[1])+'" fill="none" stroke="'+col+'" stroke-width="'+f1(sw)+'"/>'; }
+function render(m){
+  if(!m.hv&&!m.ht){ nodata(); return; }
+  if(m.v===0&&!m.ht&&!(m.hc&&m.c)){ nodata(); return; }
+  var B=box(), W=B.w, H=B.h, u=str(m.s.UNIT), cost=num(m.s.COST)===1, th=m.th;
+  var r0=Math.max(36,Math.min((W-32)/2,H-104)), r=r0/1.1, sw=Math.max(10,r*0.2), cx=W/2, cy=22+r0;
+  var cols=th.length===2?(cost?[POS,AMB,NEG]:[NEG,AMB,POS]):(cost?[POS,NEG]:[NEG,POS]);
+  var mx=Math.max(m.ht?m.t*Math.max(1.25,(th[th.length-1]||1)*1.15):0,m.v*1.08,1e-9);
+  if(!m.ht&&m.v<=0) mx=Math.max(1,Math.abs(m.v));
+  var sh=function(v){ return Math.max(0,Math.min(1,v/mx)); }, lt=str(m.s.L), ltf=fit(lt,W-8,12,true), o=T(cx,13,ltf,12,MUT,'middle',true,ltf!==lt?lt:'');
+  if(m.ht&&th.length){
+    var b=[0].concat(th.map(function(x){return sh(x*m.t);})).concat([1]);
+    for(var i=0;i<cols.length;i++) if(b[i+1]>b[i]) o+=arc(cx,cy,r,b[i],b[i+1],cols[i],sw);
+  } else o+=arc(cx,cy,r,0,1,LINE,sw);
+  var a=sh(m.v), thn=Math.PI*(1-a), nl=r-sw*0.3;
+  o+=Ln(cx,cy,cx+nl*Math.cos(thn),cy-nl*Math.sin(thn),INK,3)+'<circle cx="'+f1(cx)+'" cy="'+f1(cy)+'" r="5" fill="'+INK+'"/>';
+  if(m.ht){ var tt=Math.PI*(1-sh(m.t)), r1=r-sw/2-3, r2=r+sw/2+3; o+=Ln(cx+r1*Math.cos(tt),cy-r1*Math.sin(tt),cx+r2*Math.cos(tt),cy-r2*Math.sin(tt),INK,3); }
+  o+=T(cx-r,cy+17,fmt(0,u),12,MUT,'middle')+T(cx+r,cy+17,fmt(mx,u),12,MUT,'middle');
+  var big=fmt(m.v,u), bpx=tw(big,24,true)<=W-8?24:18;
+  o+=T(cx,cy+40,big,bpx,INK,'middle',true,str(m.s.SER_V)+': '+big);
+  var l2=m.ht?pc(m.v/m.t)+' of '+str(m.s.L_T)+' ('+fmt(m.t,u)+')':'no target';
+  var k=0; for(var j=0;j<th.length;j++) if(m.ht&&m.v/m.t>=th[j]) k=j+1;
+  var sc=!m.ht?MUT:th.length?cols[k]:((cost?m.v<=m.t:m.v>=m.t)?POS:NEG);
+  o+=T(cx,cy+60,fit(l2,W-8,12),12,sc,'middle',true,l2);
+  if(str(m.s.SER_C)&&m.hc){ var d=u==='%'?sg((m.v-m.c)*100,1)+' pp':(m.c?sg((m.v-m.c)/Math.abs(m.c)*100,1)+' %':'-'),
+      l3=d+' vs '+str(m.s.SER_C)+' ('+fmt(m.c,u)+')', g3=cost?m.v<m.c:m.v>m.c;
+    o+=T(cx,cy+78,fit(l3,W-8,12),12,m.v===m.c?MUT:(g3?POS:NEG),'middle',false,l3); }
+  document.getElementById('root').innerHTML=svg(B,o);
+}
+
+var LAST=null;
+function __exec(params){ try{ LAST=parseParams(params); render(LAST); }
+  catch(e){ document.getElementById('root').innerHTML='<div class="nodata">Widget error: '+esc(e.message)+'</div>'; } }
+if(window.ResizeObserver){ new ResizeObserver(function(){ if(LAST) try{ render(LAST); }catch(e){} }).observe(document.body); }
+</script></body></html>

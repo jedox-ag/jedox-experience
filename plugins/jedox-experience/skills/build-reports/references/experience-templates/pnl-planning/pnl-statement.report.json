@@ -1,0 +1,163 @@
+{
+ "database": "@DB",
+ "cube": "Profit and Loss",
+ "title": "P&L Statement",
+ "crumb": "P&L · Statement",
+ "brief": {
+  "decision": "Finance controllers and the CFO read the full P&L every month, line by line, against the comparison and month by month, to explain the result.",
+  "build_style": "native",
+  "page_type": "report",
+  "pattern": "user",
+  "pattern_reason": "Layout as the user asked: the trend chart first, then the statement tables.",
+  "visual_kit": "auto",
+  "questions": [
+   {
+    "id": "Q1",
+    "text": "Where do the headline lines stand against the comparison?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "column"
+    ]
+   },
+   {
+    "id": "Q2",
+    "text": "How does every P&L line compare with the comparison for the year?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "column"
+    ]
+   },
+   {
+    "id": "Q3",
+    "text": "How does every P&L line develop month by month?",
+    "asks": "How is it moving over time?",
+    "charts": [
+     "line"
+    ]
+   },
+   {
+    "id": "Q4",
+    "text": "How do revenue and EBITDA move together month by month?",
+    "asks": "How is it moving over time?",
+    "charts": [
+     "column_line"
+    ]
+   }
+  ],
+  "semantics": {
+   "*": "sum"
+  },
+  "user_layout": "KPI row, then the Revenue and EBITDA by Month chart above the two P&L tables (the year against the comparison, then the months)"
+ },
+ "filters": [
+  {
+   "role": "time",
+   "var": "varPeriod"
+  },
+  {
+   "role": "version",
+   "var": "varVersion"
+  },
+  {
+   "role": "comparison",
+   "var": "varComparison"
+  },
+  {
+   "dim": "Legal Entity",
+   "var": "varEntity",
+   "root": "@LE_ROOT"
+  }
+ ],
+ "fixed": {
+  "Profit and Loss_measure": "Input"
+ },
+ "kpis": [
+  {
+   "title": "@REVENUE",
+   "measure": "@REVENUE",
+   "q": "Q1"
+  },
+  {
+   "title": "@COGS",
+   "measure": "@COGS",
+   "cost": true,
+   "q": "Q1"
+  },
+  {
+   "title": "@OPEX",
+   "measure": "@OPEX",
+   "cost": true,
+   "q": "Q1"
+  },
+  {
+   "title": "@PBT",
+   "measure": "@PBT",
+   "q": "Q1"
+  }
+ ],
+ "rows": [
+  {
+   "layout": "1-up",
+   "panels": [
+    {
+     "title": "Revenue and EBITDA by Month",
+     "q": "Q4",
+     "type": "column_line",
+     "measure": "@REVENUE",
+     "line": "@EBITDA",
+     "x": "months",
+     "series": [
+      "version"
+     ],
+     "look": "clean"
+    }
+   ],
+   "heading": "Performance Trend",
+   "subtitle": true
+  },
+  {
+   "layout": "1-up",
+   "panels": [
+    {
+     "title": "P&L Statement vs Comparison",
+     "q": "Q2",
+     "type": "table",
+     "rows": {
+      "dim": "PnL Account",
+      "root": "@PBT",
+      "level": 4
+     },
+     "columns": "versions",
+     "variance": true
+    }
+   ],
+   "heading": "Full Year",
+   "subtitle": true
+  },
+  {
+   "layout": "1-up",
+   "panels": [
+    {
+     "title": "P&L Statement by Month",
+     "q": "Q3",
+     "type": "table",
+     "rows": {
+      "dim": "PnL Account",
+      "root": "@PBT",
+      "level": 4
+     },
+     "columns": "months"
+    }
+   ],
+   "heading": "Month by Month"
+  }
+ ],
+ "width": 1288,
+ "_template": {
+  "model": "P&L Planning (PnLPlanning_<Company>)",
+  "report": "P&L Statement",
+  "shows": "P&L Statement: 4 KPI cards, Revenue and EBITDA by Month, the P&L for the year vs comparison, the P&L by month (trees open at the main steps)",
+  "approved": "2026-12-14, imported and confirmed on PnLPlanning_CemexUSA",
+  "fill": "python3 -I scripts/experience_template.py fill <this> WORK/raw.json report.json"
+ }
+}

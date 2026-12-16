@@ -1,0 +1,192 @@
+{
+ "database": "@DB",
+ "cube": "Profit and Loss",
+ "title": "P&L Variance Analysis",
+ "crumb": "P&L · Variance",
+ "brief": {
+  "decision": "Controllers investigate every month why the result differs from the comparison: which legal entity, which P&L line and which business line drive the gap.",
+  "build_style": "native",
+  "page_type": "report",
+  "pattern": "variance-investigate",
+  "pattern_reason": "A controller looks for the cause of a gap: the profit bridge by entity first, then every line with its variance, then the revenue lines.",
+  "visual_kit": "off",
+  "questions": [
+   {
+    "id": "Q1",
+    "text": "How big is the gap on the headline lines?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "waterfall"
+    ]
+   },
+   {
+    "id": "Q2",
+    "text": "Which legal entity explains the profit gap?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "waterfall"
+    ]
+   },
+   {
+    "id": "Q3",
+    "text": "Which P&L lines carry the biggest variance?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "waterfall"
+    ]
+   },
+   {
+    "id": "Q4",
+    "text": "Which business line is behind the revenue gap?",
+    "asks": "What matters most?",
+    "charts": [
+     "column"
+    ]
+   },
+   {
+    "id": "Q5",
+    "text": "In which months does each legal entity earn its EBITDA?",
+    "asks": "How are things spread, and how do they relate?",
+    "charts": [
+     "heatmap"
+    ]
+   }
+  ],
+  "semantics": {
+   "*": "sum"
+  }
+ },
+ "filters": [
+  {
+   "role": "time",
+   "var": "varPeriod"
+  },
+  {
+   "role": "version",
+   "var": "varVersion"
+  },
+  {
+   "role": "comparison",
+   "var": "varComparison"
+  }
+ ],
+ "fixed": {
+  "Profit and Loss_measure": "Input"
+ },
+ "kpis": [
+  {
+   "title": "@REVENUE",
+   "measure": "@REVENUE",
+   "q": "Q1"
+  },
+  {
+   "title": "@GP",
+   "measure": "@GP",
+   "q": "Q1"
+  },
+  {
+   "title": "@EBITDA",
+   "measure": "@EBITDA",
+   "q": "Q1"
+  },
+  {
+   "title": "@PBT",
+   "measure": "@PBT",
+   "q": "Q1"
+  }
+ ],
+ "rows": [
+  {
+   "layout": "2-up",
+   "panels": [
+    {
+     "title": "Profit before Tax Bridge by Legal Entity",
+     "q": "Q2",
+     "type": "waterfall",
+     "variance": {
+      "measure": "@PBT",
+      "by": {
+       "dim": "Legal Entity",
+       "elements": [
+        "@LE_BASE"
+       ]
+      }
+     },
+     "labels": {
+      "@LE_SHORT": true
+     },
+     "height": 290
+    },
+    {
+     "title": "Revenue by Business Line",
+     "q": "Q4",
+     "type": "column",
+     "x": {
+      "dim": "PnL Account",
+      "elements": [
+       "@REVENUE_LINES"
+      ]
+     },
+     "series": [
+      "version",
+      "comparison"
+     ],
+     "height": 290,
+     "short_labels": true
+    }
+   ],
+   "heading": "Where the Gap Comes From",
+   "subtitle": true
+  },
+  {
+   "layout": "1-up",
+   "heading": "When It Happens",
+   "panels": [
+    {
+     "title": "EBITDA by Legal Entity and Month",
+     "q": "Q5",
+     "type": "heatmap",
+     "measure": "@EBITDA",
+     "rows": {
+      "dim": "Legal Entity",
+      "elements": [
+       "@LE_BASE"
+      ]
+     },
+     "x": "months",
+     "labels": {
+      "@LE_SHORT": true
+     },
+     "height": 250
+    }
+   ]
+  },
+  {
+   "layout": "1-up",
+   "panels": [
+    {
+     "title": "Variance by P&L Line",
+     "q": "Q3",
+     "type": "table",
+     "rows": {
+      "dim": "PnL Account",
+      "root": "@PBT",
+      "level": 4
+     },
+     "columns": "versions",
+     "variance": true
+    }
+   ],
+   "heading": "Every Line",
+   "subtitle": true
+  }
+ ],
+ "chart_look": "clean",
+ "_template": {
+  "model": "P&L Planning (PnLPlanning_<Company>)",
+  "report": "P&L Variance Analysis",
+  "shows": "P&L Variance Analysis: 4 KPI cards, profit bridge by legal entity, revenue by business line, EBITDA heatmap by entity and month, every line with its variance",
+  "approved": "2026-12-14, imported and confirmed on PnLPlanning_CemexUSA",
+  "fill": "python3 -I scripts/experience_template.py fill <this> WORK/raw.json report.json"
+ }
+}

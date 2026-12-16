@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<!--
+  Certified Org Chart widget of wss_compile.py (3.0.0 chart round 2, opt-in): panel "type": "orgchart". DISPLAY ONLY.
+  A dimension's hierarchy from the model profile (at most 60 members), top-down, one value per box; it opens on OPEN
+  levels; a click on a box with a + opens or closes it (the click only redraws: nothing is written). When a level is
+  too wide for the card, the other open boxes of that level close (one branch open there).
+  FEED TAGS: SER_V  the version label   L  the measure's Name   UNIT  "" | "K" | "M" | "%"   OPEN  "2;" levels open first
+    N  a member's label, then  n_k  "parent;depth;" (parent = the row number of its parent among the N rows, -1 = root)
+    n_v  its value
+  Every call of __exec redraws the widget from its feed (one innerHTML, no listener added, no timer).
+-->
+<script type="application/json" id="jx-orgchart">{"widget": "jx-orgchart", "version": 1}</script>
+<style>
+  :root{--navy:#20355F;--grey:#9CA3AF;--pink:#ED1979;--pos:#16A34A;--neg:#DC2626;--ink:#212B36;--muted:#6E7881;--line:#E5E7EB;
+        --font:"Segoe UI",Arial,sans-serif}
+  html,body{margin:0;padding:0;background:#FFFFFF;font-family:var(--font);color:var(--ink);overflow:hidden}
+  #root{box-sizing:border-box;width:100%;height:100vh;padding:4px 8px;overflow:hidden}
+  svg{display:block}
+  svg text{font-family:var(--font)}
+  .nodata{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:60px;color:var(--muted);font-size:13px;text-align:center}
+</style></head>
+<body><div id="root"><div class="nodata">Waiting for data…</div></div>
+<script type="text/javascript">
+/* JX-DRAW v2 (3.0.0 Round F, 2026-12-02) - identical in every certified widget (tests/test_chart_look.py): sharp
+   drawing like the native charts - rects on whole pixels, 1 px axis-aligned lines on the half pixel, crispEdges on
+   both, geometricPrecision text, the tokens of the native look (axis / legend text 12 px #445862, grid #E5E7EB). */
+var JXD={axis:12,legend:12,ink:'#445862',grid:'#E5E7EB',base:'#D6D9DE'};
+function jxPx(v){ return Math.round(v); }
+function jxHalf(v){ return Math.floor(v)+0.5; }
+function jxRect(x,y,w,h,col){ var x0=jxPx(x), y0=jxPx(y), x1=jxPx(x+Math.max(0,w)), y1=jxPx(y+Math.max(0,h));
+  if(w>0&&x1===x0) x1=x0+1; if(h>0&&y1===y0) y1=y0+1;   // a sliver keeps 1 px (never lost to the rounding)
+  return '<rect x="'+x0+'" y="'+y0+'" width="'+Math.max(0,x1-x0)+'" height="'+Math.max(0,y1-y0)+'" fill="'+col+'" shape-rendering="crispEdges">'; }
+function jxLine(x1,y1,x2,y2,col,sw,dash){ var w=sw||1, ax=(x1===x2||y1===y2), odd=ax&&Math.round(w)%2===1;
+  if(odd&&y1===y2){ y1=y2=jxHalf(y1); x1=jxPx(x1); x2=jxPx(x2); }
+  else if(odd&&x1===x2){ x1=x2=jxHalf(x1); y1=jxPx(y1); y2=jxPx(y2); }
+  var f=function(v){ return (Math.round(v*10)/10).toString(); };
+  return '<line x1="'+f(x1)+'" y1="'+f(y1)+'" x2="'+f(x2)+'" y2="'+f(y2)+'" stroke="'+col+'" stroke-width="'+w+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+
+    (ax?' shape-rendering="crispEdges"':'')+'/>'; }
+function jxSvg(w,h){ return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" text-rendering="geometricPrecision">'; }
+/* /JX-DRAW */
+var NAVY='#20355F',GREY='#9CA3AF',PINK='#ED1979',POS='#16A34A',NEG='#DC2626',AMB='#F59E0B',INK='#212B36',MUT='#6E7881',
+    LINE='#E5E7EB',AXIS='#445862',TRACK='#F5F5F8',WHITE='#FFFFFF';
+function num(v){ if(v===''||v==null) return 0; if(typeof v==='number') return isFinite(v)?v:0;
+  var s=String(v); if(/^#|N\/A|VALUE|REF/i.test(s)) return 0; var n=parseFloat(s.replace(/[^0-9.\-eE]/g,'')); return isFinite(n)?n:0; }
+function str(v){ return (v==null||/^#(N\/A|VALUE|REF|NAME)/i.test(String(v)))?'':String(v); }
+function has(v){ if(typeof v==='number') return isFinite(v); return /^\s*-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i.test(str(v)); }
+function esc(s){ return str(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function colOf(v,d){ var c=str(v).trim(); return /^#[0-9A-Fa-f]{6}$/.test(c)?c:d; }
+function tw(s,px,b){ return str(s).length*px*(b?0.62:0.56); }   // a safe (wide) Segoe UI estimate
+function fit(s,w,px,b){ s=str(s); if(tw(s,px,b)<=w) return s; var n=Math.max(1,Math.floor(w/(px*(b?0.62:0.56)))-1); return s.slice(0,n)+'…'; }
+function wrap(s,w,px,b,mx){   // at most mx lines; only a label longer than mx lines is shortened (its full text in a tooltip)
+  s=str(s).trim(); if(tw(s,px,b)<=w||mx<2) return [fit(s,w,px,b)];
+  var ws=s.split(/\s+/), L=[], cur='';
+  for(var i=0;i<ws.length&&i<200;i++){ var t=cur?cur+' '+ws[i]:ws[i]; if(!cur||tw(t,px,b)<=w) cur=t; else { L.push(cur); cur=ws[i]; } }
+  if(cur) L.push(cur);
+  if(L.length>mx) L=L.slice(0,mx-1).concat([L.slice(mx-1).join(' ')]);
+  for(var j=0;j<L.length;j++) L[j]=fit(L[j],w,px,b);
+  return L; }
+function labw(ns,px,W,nl,lo,hi){   // the label column: as wide as the longest label, else grown (to hi) until every label fits nl lines
+  var mx=0, i, k; for(i=0;i<ns.length;i++) mx=Math.max(mx,tw(ns[i],px)); var lw=Math.min(Math.ceil(mx)+12,Math.floor(W*lo));
+  for(k=0;k<80&&lw<W*hi;k++){ var ok=true; for(i=0;i<ns.length;i++) if(cut(wrap(ns[i],lw-10,px,false,nl))){ ok=false; break; } if(ok) break; lw+=6; }
+  return Math.min(lw,Math.floor(W*hi)); }
+function cut(L){ for(var i=0;i<L.length;i++) if(L[i].slice(-1)==='…') return true; return false; }
+function fmt(v,u){ v=num(v); u=str(u);
+  if(u==='%') return (v*100).toFixed(1)+' %';
+  var a=Math.abs(v);   // 2026-12-01: the scale follows the value (88K is 88K, not 0.1M; 1,000K is 1M), "K" / "M" only allow K
+  var x, s=a>=1e12?'T':a>=1e9?'B':a>=1e6?'M':(a>=1e4||(a>=1e3&&(u==='K'||u==='M')))?'K':'';
+  if(s){ x=(v/{T:1e12,B:1e9,M:1e6,K:1e3}[s]).toFixed(1); return x.replace(/\.0$/,'')+s; }
+  return (a<100&&v!==Math.round(v))?v.toFixed(2):Math.round(v).toLocaleString('en-US'); }
+function sg(x,d){ return (x>0?'+':'')+x.toFixed(d); }
+function pc(x){ return (x*100).toFixed(1)+' %'; }
+function f1(x){ return (Math.round(x*10)/10).toString(); }
+function T(x,y,s,px,col,anc,b,tip){ var t='<text x="'+f1(x)+'" y="'+f1(y)+'" font-size="'+px+'" fill="'+col+'"'+(anc?' text-anchor="'+anc+'"':'')+
+  (b?' font-weight="600"':'')+'>'+esc(s)+(tip?'<title>'+esc(tip)+'</title>':'')+'</text>'; return t; }
+function R(x,y,w,h,col,tip){ return jxRect(x,y,w,h,col)+(tip?'<title>'+esc(tip)+'</title>':'')+'</rect>'; }   // JX-DRAW: whole pixels
+function Ln(x1,y1,x2,y2,col,sw,dash){ return jxLine(x1,y1,x2,y2,col,sw,dash); }   // JX-DRAW: 1 px lines on the half pixel
+function lab(s,x,cy,w,px,col,anc,mx,b){   // a label of up to mx lines centred on cy
+  var L=wrap(s,w,px,b,mx), o='', y0=cy-(L.length-1)*px*0.6+px*0.35;
+  for(var i=0;i<L.length;i++) o+=T(x,y0+i*px*1.2,L[i],px,col,anc,b,cut(L)?s:'');
+  return o; }
+function box(){ var r=document.getElementById('root'); var W=(r&&r.clientWidth)||480, H=(r&&r.clientHeight)||300;
+  return {w:Math.max(160,Math.floor(W-16)), h:Math.max(90,Math.floor(H-8))}; }
+function svg(B,body){ return jxSvg(B.w,B.h)+body+'</svg>'; }
+function nodata(t){ document.getElementById('root').innerHTML='<div class="nodata">'+esc(t||'No data for this selection. Check the filters.')+'</div>'; }
+function nice(lo,hi,n){ if(!(hi>lo)) hi=lo+1; var r=(hi-lo)/n, p=Math.pow(10,Math.floor(Math.log(r)/Math.LN10)), f=r/p,
+  st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p, a=Math.floor(lo/st+1e-9)*st, b=Math.ceil(hi/st-1e-9)*st, t=[];
+  for(var i=0;i<=40&&a+i*st<=b+st*1e-6;i++){ var v=a+i*st; t.push(Math.abs(v)<st*1e-6?0:v); }
+  return {lo:a,hi:b,t:t}; }
+function xlab(names,slot,px,Hmax){   // the x labels: straight, wrapped on two lines, or turned 40 degrees - never cut while they fit Hmax
+  var mx=0, i; for(i=0;i<names.length;i++) mx=Math.max(mx,tw(names[i],px));
+  if(mx<=slot-4) return {mode:0,h:px+8,len:slot-4};
+  var two=true; for(i=0;i<names.length;i++) if(wrap(names[i],slot-4,px,false,2).length>2||cut(wrap(names[i],slot-4,px,false,2))) two=false;
+  if(two&&slot>=36) return {mode:1,h:2*px+10,len:slot-4};
+  var len=Math.min(mx,(Hmax-px)/0.64); return {mode:2,h:Math.ceil(len*0.64+px+6),len:len}; }
+function xroom(X,x0,slot){   // the left room a turned label needs (it hangs down-left from its slot centre)
+  return X.mode===2?Math.ceil(X.len*0.77-slot/2-1):0; }
+function xtext(s,x,y,X,px){   // one x label at the slot centre x, below y
+  if(X.mode===0) return T(x,y+px+2,fit(s,X.len,px),px,MUT,'middle');
+  if(X.mode===1){ var L=wrap(s,X.len,px,false,2), o=''; for(var i=0;i<L.length;i++) o+=T(x,y+px+2+i*px*1.15,L[i],px,MUT,'middle',false,cut(L)?s:''); return o; }
+  var t=fit(s,X.len,px); return '<text x="'+f1(x+3)+'" y="'+f1(y+px)+'" font-size="'+px+'" fill="'+MUT+'" text-anchor="end" transform="rotate(-40 '+f1(x+3)+' '+f1(y+px)+')">'+
+    esc(t)+(t!==s?'<title>'+esc(s)+'</title>':'')+'</text>'; }
+
+function parseParams(p){
+  var m={s:{},list:[]}, cur=null;
+  if(!p||!p.length) return m;
+  if(Array.isArray(p[0])) p=[].concat.apply([],p);
+  for(var i=0;i+1<p.length;i+=2){
+    var t=str(p[i]).trim(), v=p[i+1]; if(!t) continue;
+    switch(t){
+      case 'N': if(m.list.length<80){ cur={n:str(v),k:'-1;0;',v:0}; m.list.push(cur); } else cur=null; break;
+      case 'n_k': if(cur) cur.k=str(v); break;
+      case 'n_v': if(cur) cur.v=num(v); break;
+      case 'SER_V': case 'L': case 'UNIT': case 'OPEN': m.s[t]=v; break;
+      default: m.s[t]=v;
+    }
+  }
+  return m;
+}
+
+function nodes(list){   // N / n_k ("parent;depth;") / n_v rows -> [{n,p,d,v,k:[children]}]
+  var out=[];
+  for(var i=0;i<list.length&&i<80;i++){ var x=list[i], kk=str(x.k).split(/[;,]/); out.push({n:x.n,p:parseInt(kk[0],10),d:parseInt(kk[1],10)||0,v:x.v,i:i,kids:[]}); }
+  for(var j=0;j<out.length;j++){ var q=out[j]; if(q.p>=0&&q.p<out.length&&q.p!==j) out[q.p].kids.push(q); else q.p=-1; }
+  return out; }
+var OPEN_=null, KEY_='';
+function toggle(i){ if(!LAST) return; var nd=nodes(LAST.list)[i]; if(!nd||!nd.kids.length) return;
+  OPEN_[i]=!OPEN_[i]; if(OPEN_[i]) for(var j in OPEN_) if(+j!==i){ var q=nodes(LAST.list)[+j]; if(q&&q.d===nd.d&&OPEN_[j]) OPEN_[j]=false; }
+  render(LAST); }
+function render(m){
+  var ns=nodes(m.list), i;
+  if(!ns.length||!ns.some(function(q){return q.v!==0;})){ nodata(); return; }
+  var key=ns.map(function(q){return q.n+'|'+q.p;}).join('~'), open=Math.max(1,parseInt(str(m.s.OPEN),10)||2);
+  if(OPEN_===null||key!==KEY_){ OPEN_={}; KEY_=key; for(i=0;i<ns.length;i++) OPEN_[i]=ns[i].d<open-1; }
+  var B=box(), W=B.w, H=B.h, u=str(m.s.UNIT), root=ns.filter(function(q){return q.p<0;});
+  var rows=[], guard=0;
+  function lay(){ rows=[]; var lvl=root.slice(); while(lvl.length&&rows.length<6){ rows.push(lvl); var nx=[]; lvl.forEach(function(q){ if(OPEN_[q.i]) nx=nx.concat(q.kids); }); lvl=nx; } }
+  lay();
+  while(guard++<20){ var wide=-1; for(i=0;i<rows.length;i++) if(rows[i].length*76>W){ wide=i; break; }
+    if(wide<1) break; var par=rows[wide-1].filter(function(q){return OPEN_[q.i];}); if(par.length<=1) break;
+    OPEN_[par[par.length-1].i]=false; lay(); }
+  var rh=Math.min(64,(H-20)/Math.max(1,rows.length)), bh=Math.min(40,rh-14), o=T(0,13,fit(str(m.s.L)+' ('+str(m.s.SER_V)+')  ·  click a box with + to open it',W,12),12,MUT,'',false), pos={};
+  for(i=0;i<rows.length;i++){ var r=rows[i], bw=Math.min(150,W/r.length-6), y=20+i*rh;
+    for(var j=0;j<r.length;j++){ var q=r[j], x=(j+0.5)*W/r.length; pos[q.i]=[x,y,bw];
+      if(q.p>=0&&pos[q.p]){ var pp=pos[q.p], my=y-(rh-bh)/2; o+=Ln(pp[0],pp[1]+bh,pp[0],my,LINE,1)+Ln(pp[0],my,x,my,LINE,1)+Ln(x,my,x,y,LINE,1); }
+      var pl=q.kids.length?(OPEN_[q.i]?'− ':'+ '):'', lt=fit(pl+q.n,bw-10,12,true), vs=fmt(q.v,u);
+      o+='<g'+(q.kids.length?' onclick="toggle('+q.i+')" style="cursor:pointer"':'')+'><rect x="'+jxHalf(x-bw/2)+'" y="'+jxHalf(y)+'" width="'+jxPx(bw)+'" height="'+jxPx(bh)+'" rx="6" fill="'+(i===0?NAVY:WHITE)+'" stroke="'+(i===0?NAVY:'#D6D9DE')+'"><title>'+esc(q.n+': '+vs)+'</title></rect>'+
+        T(x,y+(bh>=34?16:bh/2+4),lt,12,i===0?WHITE:INK,'middle',true,lt!==pl+q.n?q.n:'')+(bh>=34&&tw(vs,12)<=bw-8?T(x,y+31,vs,12,i===0?WHITE:MUT,'middle',false):'')+'</g>';
+    }
+  }
+  document.getElementById('root').innerHTML=svg(B,o);
+}
+
+var LAST=null;
+function __exec(params){ try{ LAST=parseParams(params); render(LAST); }
+  catch(e){ document.getElementById('root').innerHTML='<div class="nodata">Widget error: '+esc(e.message)+'</div>'; } }
+if(window.ResizeObserver){ new ResizeObserver(function(){ if(LAST) try{ render(LAST); }catch(e){} }).observe(document.body); }
+</script></body></html>

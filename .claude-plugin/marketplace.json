@@ -1,0 +1,12 @@
+{
+  "name": "Jedox",
+  "description": "Plugins for Jedox",
+  "owner": { "name": "Jedox AG" },
+  "plugins": [
+    {
+      "name": "jedox-experience",
+      "source": "./plugins/jedox-experience",
+      "description": "Build a Jedox model from an Excel file, then native Jedox canvas reports on it, through the Jedox MCP connector. Made for a Jedox Experience session, where the person in the chat builds the model and reports themselves."
+    }
+  ]
+}
