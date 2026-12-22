@@ -47,6 +47,9 @@ KPI_H, KPI_BAND_VPAD, KPI_MAX_ROW = 106, 16, 6
 KPI_WIDTHS_1144 = {1: 240, 2: 240, 3: 240, 4: 240, 5: 200, 6: 178}
 KPI_PAD, STACK_PAD = (12, 16, 12, 16), (8, 12, 8, 12)            # native KPI style padding (top, right, bottom, left)
 STACK_MIN_H, STACK_GAP = 82, 8
+# 2026-12-14 (Sales Overview import): Jedox draws a stacked native KPI card about 5 px taller than its size (border and
+# inner padding), so a 3-card stack ended ~15 px below the chart beside it. Each stacked card is drawn this much smaller.
+STACK_JEDOX_EXTRA = 5
 COMBO_H, COMBO_MAX_W, COMBO_MIN_W, COMBO_GAP = 59, 240, 150, 16
 FILTER_PAD = (12, 16, 12, 32)
 BANNER_H, BTN_H = 52, 26
@@ -370,7 +373,9 @@ def measure(n):
     hg, vg = num(n.get('hgap'), 0), num(n.get('vgap'), 0)
     if not kids: return l + r, t + b
     if n.get('type') == 'column':
-        return max(k[0] for k in kids) + l + r, sum(k[1] for k in kids) + vg * (len(kids) - 1) + t + b
+        cs_ = n.get('cells') or []   # a KPI stack: Jedox draws each stacked card STACK_JEDOX_EXTRA px taller than its size
+        ex_ = STACK_JEDOX_EXTRA * len(cs_) if len(cs_) > 1 and all(c.get('type') == 'cell' and c.get('kind') == 'kpi' for c in cs_) else 0
+        return max(k[0] for k in kids) + l + r, sum(k[1] for k in kids) + vg * (len(kids) - 1) + t + b + ex_
     return sum(k[0] for k in kids) + hg * (len(kids) - 1) + l + r, max(k[1] for k in kids) + t + b
 
 
@@ -921,9 +926,16 @@ def build(spec, root=None, texts=None):
         rows = []
         for i in range(0, len(names), per):
             chunk = names[i:i + per]
-            rows.append(stack('row', [fcell(n) for n in chunk], 'f%d' % (i // per), pad=8, gap=COMBO_GAP))
+            fw_ = sum(max(cw, cmin.get(n, 0)) for n in chunk) + COMBO_GAP * (len(chunk) - 1)
+            # 2026-12-16 (user import): the filter row is the report's own width W, centred like the bands, its ComboBoxes
+            # starting at the band's inner edge - on a wide screen they no longer stick to the far left of the page
+            rows.append(stack('row', [fcell(n) for n in chunk], 'f%d' % (i // per), pad=(8, max(8, W - GRID_SIDE - fw_), 8, GRID_SIDE), gap=COMBO_GAP))
             for n in chunk: sizes[('ComboBox', None, n)] = (max(cw, cmin.get(n, 0)), COMBO_H)
-        cells.append(stack('column', rows, 'filters', pad=FILTER_PAD, gap=0, bg='#FFFFFF', justify='flex-start', align='flex-start',
+        # 2026-12-16 (user import x2): the filter bar is ONE full-width ROW with justify center - the white wrapper rows' own
+        # pattern that centres every band in Jedox (a column stack shrinks to its content, so centring inside it did nothing);
+        # inside it the filter rows, each the report width W, the ComboBoxes starting at the band's inner edge
+        fin_ = stack('column', rows, 'fi', pad=0, gap=0, align='flex-start')
+        cells.append(stack('row', [fin_], 'filters', pad=(FILTER_PAD[0], 0, FILTER_PAD[2], 0), gap=0, bg='#FFFFFF', justify='center', align='flex-start',
                            borderBottom='3px solid %s' % PINK, stickyTop=True))
     bands = []
     # ---------------- KPI rows: balanced gaps across the full row
@@ -1061,7 +1073,7 @@ def build(spec, root=None, texts=None):
                 each = (h - STACK_GAP * (n - 1)) // n
                 col = []
                 for i, k in enumerate(ks):
-                    kh = each + ((h - STACK_GAP * (n - 1)) - each * n if i == n - 1 else 0)
+                    kh = each + ((h - STACK_GAP * (n - 1)) - each * n if i == n - 1 else 0) - STACK_JEDOX_EXTRA
                     nm = _nm(k, i, 'mockStack%d_' % ri)
                     col.append(comp_cell('kpi', nm, cw, kh)); sizes[('kpi', None, nm)] = (cw, kh); kpi_pad[nm] = STACK_PAD
                 inner.append(stack('column', col, 'r%dc%ds' % (ri, pi), pad=0, gap=STACK_GAP))

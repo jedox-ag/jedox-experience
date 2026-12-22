@@ -436,6 +436,15 @@ class Report:
         parts = top_split(f, '&')
         if len(parts) > 1:   # a join at the top level: every piece on its own - or nothing certain
             vals_ = [self.resolve(sn, x, depth + 1) for x in parts]
+            # 2026-12-16 (zoomed bridge labels "Portland +0.3M"): with no probed values a number piece is drawn as its widest
+            # likely text - ROUND(...) as "00.0", an IF that only picks a sign as "+" - so the label is measured, not unknown
+            for i_, x_ in enumerate(parts):
+                if vals_[i_] is not None: continue
+                x_ = x_.strip()
+                if re.match(r'ROUND\(', x_, re.I): vals_[i_] = '00.0'
+                elif re.match(r'IF\(', x_, re.I):
+                    lits_ = re.findall(r'"((?:[^"]|"")*)"', x_)
+                    if lits_ and all(len(l_) <= 1 for l_ in lits_): vals_[i_] = lits_[-1] or '+'
             return ''.join(str(v) for v in vals_) if all(v is not None for v in vals_) else None
         lit = re.fullmatch(r'"((?:[^"]|"")*)"', f)
         if lit: return lit.group(1).replace('""', '"')

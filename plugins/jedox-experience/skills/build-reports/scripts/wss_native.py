@@ -13,6 +13,10 @@ and refusals: references/native-charts.md.
                    "<element>"} - dcBubble, the average highlighted pink (Executive_Dashboard chOfficeMatrix)
   stacked bridge   "bridge": "stacked" on a waterfall panel - the same points as dcColumnStacked: an invisible base +
                    increase / decrease / total (Finance_Dashboard chBridge)
+                   "zoom": true (with "bridge": "stacked", 2026-12-16): the columns start at a floor just under the
+                   smallest running total, so small steps between two large totals are readable; the value axis is
+                   hidden and every category label carries its real value ("Actual 2025 24.8M", "Portland +0.2M");
+                   the floor is 0 (no zoom) when a running total is 0 or below
   clean bars       "look": "clean" on a column / bar / column_line panel, or "chart_look": "clean" on the report - data
                    labels in M / K, no grid, the reference reports' pointPadding / groupPadding
   heat table       "heat": {"bands": [b1, b2, b3, b4], "labels": [5 texts], "caption": TEXT} on a months tree table of a
@@ -172,6 +176,8 @@ def bridge_check(m, p, what):
     if p['bridge'] != 'stacked':
         m.err.append('%s: "bridge": "stacked" draws the bridge as stacked columns (an invisible base + increase / decrease / total) '
                      'instead of the native waterfall' % what); return
+    if 'zoom' in p and p['zoom'] is not True:
+        m.err.append('%s: "zoom" is true or left out' % what)
     pts = p.get('_wf') or []
     if pts and len(pts) < 4:
         m.err.append('%s: a stacked bridge needs at least 4 points (a start, 2 steps, an end) - %d here' % (what, len(pts)))
@@ -347,33 +353,53 @@ def bridge_build(m, p, tag, lbl, ds, pts, r0, fmt, copy, post, bindings, lrow):
     captions, then Base (invisible), Increase, Decrease, Total and two helper rows (running total, the one before) - the
     reference reports' formulas (Finance_Dashboard chBridge, rows 61-68)."""
     n = len(pts)
-    R = ds.block(7); hr, BA, UPr, DNr, TO, RU, PR = R, R + 1, R + 2, R + 3, R + 4, R + 5, R + 6
-    for r_, t_ in ((BA, 'Base'), (UPr, 'Increase'), (DNr, 'Decrease'), (TO, 'Total'), (RU, 'running'), (PR, 'previous')):
+    zoom = p.get('zoom') is True
+    R = ds.block(8 if zoom else 7); hr, BA, UPr, DNr, TO, RU, PR = R, R + 1, R + 2, R + 3, R + 4, R + 5, R + 6
+    FL = R + 7 if zoom else None
+    for r_, t_ in ((BA, 'Base'), (UPr, 'Increase'), (DNr, 'Decrease'), (TO, 'Total'), (RU, 'running'), (PR, 'previous')) + (((FL, 'floor'),) if zoom else ()):
         ds.put(2, r_, t_, 'label')
+    unit_ = 'M' if 'M"' in fmt else 'K' if 'K"' in fmt else ''
+    div_ = {'M': '1000000', 'K': '1000'}.get(unit_, '1')
+    if zoom:   # the floor: under the smallest running total by 60 % of the span (at least 2 % of the largest), never below 0
+        rng_ = ','.join('$%s$%d' % (C.col(3 + j), RU) for j in range(n))   # cells, not a range: Jedox and the offline checks read both
+        lo_, hi_ = 'MIN(%s)' % rng_, 'MAX(%s)' % rng_
+        ds.put(3, FL, '=IF(%s<=0,0,MAX(0,%s-MAX((%s-%s)*0.6,ABS(%s)*0.02)))' % (lo_, lo_, hi_, lo_, hi_), 'num:' + fmt)
+    FLc = '$C$%d' % FL if zoom else None
     for i, (k_, e, w) in enumerate(pts):
         c = 3 + i; cl, pl = C.col(c), C.col(c - 1); v = 'D%d' % (r0 + i)
-        ds.put(c, hr, '=C%d' % (r0 + i), 'head_r')
         step = k_ in ('step', 'residual')
+        if zoom:   # the real value goes into the category label - the bars start at the floor
+            # 2026-12-16 (OPEX import): each label takes the unit of ITS OWN size - a step of 31K under 2.9M totals showed
+            # "-0M"; amounts from a million on keep M, smaller ones K, under a thousand the plain number
+            sz_ = lambda x: ('IF(ABS(%s)>=1000000,ROUND(ABS(%s)/1000000,1)&"M",IF(ABS(%s)>=1000,ROUND(ABS(%s)/1000,1)&"K",ROUND(ABS(%s),0)))'
+                             % (x, x, x, x, x)) if unit_ else 'ROUND(ABS(%s),0)' % x
+            if step and i:
+                ds.put(c, hr, '=C%d&" "&IF(%s<0,"-","+")&%s' % (r0 + i, v, sz_(v)), 'head_r')
+            else:
+                ds.put(c, hr, '=C%d&" "&IF(%s<0,"-","")&%s' % (r0 + i, v, sz_(v)), 'head_r')
+        else:
+            ds.put(c, hr, '=C%d' % (r0 + i), 'head_r')
         ds.put(c, RU, ('=%s%d+%s' % (pl, RU, v)) if step and i else '=' + v, 'num:' + fmt)
         ds.put(c, PR, ('=%s%d' % (pl, RU)) if step and i else 0, 'num:' + fmt)
         a, b_ = '%s%d' % (cl, PR), '%s%d' % (cl, RU)
         lo, hi = 'MIN(%s,%s)' % (a, b_), 'MAX(%s,%s)' % (a, b_)
         span = 'IF(%s>=0,%s-%s,IF(%s<=0,%s-%s,%s-%s))' % (lo, hi, lo, hi, lo, hi, b_, a)
         if step and i:
-            ds.put(c, BA, '=IF(%s>=0,%s,IF(%s<=0,%s,0))' % (lo, lo, hi, hi), 'num:' + fmt)
+            ds.put(c, BA, ('=IF(%s>=0,%s-%s,IF(%s<=0,%s,0))' % (lo, lo, FLc, hi, hi)) if zoom
+                   else '=IF(%s>=0,%s,IF(%s<=0,%s,0))' % (lo, lo, hi, hi), 'num:' + fmt)
             ds.put(c, UPr, '=IF(%s>=%s,%s,0)' % (b_, a, span), 'num:' + fmt)
             ds.put(c, DNr, '=IF(%s<%s,%s,0)' % (b_, a, span), 'num:' + fmt)
             ds.put(c, TO, 0, 'num:' + fmt)
         else:
             for r_ in (BA, UPr, DNr): ds.put(c, r_, 0, 'num:' + fmt)
-            ds.put(c, TO, '=%s%d' % (cl, RU), 'num:' + fmt)
-    ds.hidden_rows.update([RU, PR])
+            ds.put(c, TO, ('=%s%d-%s' % (cl, RU, FLc)) if zoom else '=%s%d' % (cl, RU), 'num:' + fmt)
+    ds.hidden_rows.update([RU, PR] + ([FL] if zoom else []))
     ch = 'ch_' + tag
     copy('chart_bridge', ch, 'Chart')
     src = '=Chart!$B$%d:$%s$%d' % (hr, C.col(2 + n), TO)
     unit = 'M' if 'M"' in fmt else 'K' if 'K"' in fmt else ''
     up, dn = (DOWN, UP) if p.get('cost') else (UP, DOWN)
-    post.append(('nx', 'bridge', ch, {'source': src, '_nx': {'unit': unit, 'up': up, 'down': dn, 'npts': n}}))
+    post.append(('nx', 'bridge', ch, {'source': src, '_nx': {'unit': unit, 'up': up, 'down': dn, 'npts': n, 'zoom': zoom}}))
     _mock(lbl, {'chart': 'bridge', 'series': [['Increase', up], ['Decrease', dn], ['Total', NAVY]]})
     lrow['panels'].append({'title': {'name': lbl, 'text': p.get('title')}, 'kind': 'dchart', 'sheet': 'Chart', 'name': ch,
                            'height': int(p.get('height') or 300)})
@@ -541,6 +567,9 @@ def post(b, item, sheet):
         hc = {'plotOptions': {'column': {'grouping': False, 'borderWidth': 0, 'pointPadding': 0.06, 'groupPadding': 0.08, 'dataLabels': {'enabled': False}}},
               'legend': {'enabled': False},
               'series': [{'color': c_, 'borderWidth': 0, 'enableMouseTracking': i > 0} for i, c_ in enumerate(cols)]}
+        if nx.get('zoom'):   # a zoomed bridge: no value axis (its numbers would be the floor's), the values sit in the category labels
+            hc['yAxis'] = [{'labels': {'enabled': False}, 'gridLineWidth': 0, 'title': {'text': None}}]
+            hc['xAxis'] = [{'labels': {'style': {'fontSize': '10px', 'color': '#445862'}}}]
         _set(b, sheet, nm, p, hc)
         b.set_prop(sheet, nm, 'dsrc', src)
         b.set_prop(sheet, nm, 'has_srs_lbls', 'true'); b.set_prop(sheet, nm, 'has_ctg_lbls', 'true'); b.set_prop(sheet, nm, 'plot_by', '2')

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<!--
+  Budget Use: each cost group's spend as a share of its comparison (Budget), on a zoomed scale so a 2 % gap is
+  visible; the 100 % line is the budget. Bar navy up to 100 %, red beyond it; the gap in value and % beside it.
+  Sorted: the biggest share used first (closest to or over budget at the top). Chart only - no KPI cards.
+  FEED TAGS (read in order)   SER_V / SER_C  version / comparison label
+    GRP   starts a cost group; value = its Name      g_v / g_c   its value in the version / the comparison
+-->
+<style>
+  :root{--navy:#20355F;--pos:#16A34A;--neg:#DC2626;--neu:#F59E0B;--ink:#212B36;--muted:#6E7881;--line:#E5E7EB;
+        --budget:#9CA3AF;--hover:#E6E8EC;--tpos:#D9E7D7;--tneg:#F2D2D1;--tneu:#F6E6CC;--axis:#445862}
+  *{box-sizing:border-box} html,body{margin:0;background:transparent;overflow:hidden}
+  body{font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+  #root{width:100%;height:100vh;padding:0 6px;display:flex;flex-direction:column}
+  .lg{display:flex;gap:18px;justify-content:flex-end;font-size:11px;color:var(--axis);height:20px;align-items:center}
+  .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  .lg b{display:inline-block;width:2px;height:12px;background:var(--ink);margin-right:6px;vertical-align:-2px}
+  .rows{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-around}
+  .r{display:grid;align-items:center;column-gap:12px;border-radius:6px;padding:2px 4px}
+  .r:hover{background:var(--hover)}
+  .nm{font-size:12px;font-weight:600;line-height:15px}
+  .nm small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+  .trk{position:relative;height:22px;border-radius:4px;background:var(--line)}
+  .bar{position:absolute;left:0;top:3px;bottom:3px;border-radius:3px;background:var(--navy);transition:width .7s ease}
+  .ovr{position:absolute;top:3px;bottom:3px;background:var(--neg);border-radius:0 3px 3px 0;transition:width .7s ease}
+  .bud{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+  .use{position:absolute;top:0;bottom:0;display:flex;align-items:center;font-size:11px;font-weight:700;color:#FFFFFF;padding-right:6px}
+  .gap{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
+  .pill{display:inline-block;font-size:11px;font-weight:600;line-height:18px;padding:0 8px;border-radius:10px;margin-top:2px}
+  .pill.pos{color:var(--pos);background:var(--tpos)}.pill.neg{color:var(--neg);background:var(--tneg)}.pill.neu{color:#B45309;background:var(--tneu)}
+  .ax{display:grid;column-gap:12px;font-size:10px;color:var(--muted);height:16px;padding:0 4px}
+  .ax div{position:relative}
+  .ax span{position:absolute;transform:translateX(-50%)}
+  .nodata{padding:40px;text-align:center;color:var(--muted);font-size:13px}
+</style></head>
+<body><div id="root"><div class="nodata">Waiting for data…</div></div>
+<script type="text/javascript">
+function num(v){ if(v===''||v==null) return 0; if(typeof v==='number') return isFinite(v)?v:0;
+  var s=String(v); if(/^#|N\/A|VALUE|REF/i.test(s)) return 0;
+  var n=parseFloat(s.replace(/[^0-9.\-eE]/g,'')); return isNaN(n)?0:n; }
+function str(v){ return (v==null||/^#(N\/A|VALUE|REF|NAME)/i.test(String(v)))?'':String(v); }
+function esc(s){ return str(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+function parseParams(p){
+  var m={s:{},rows:[]}, g=null;
+  if(!p||!p.length) return m;
+  if(Array.isArray(p[0])) p=[].concat.apply([],p);
+  for(var i=0;i+1<p.length;i+=2){
+    var t=str(p[i]).trim(), v=p[i+1]; if(!t) continue;
+    switch(t){
+      case 'SER_V': case 'SER_C': m.s[t]=str(v); break;
+      case 'GRP': g={n:str(v),v:0,c:0}; m.rows.push(g); break;
+      case 'g_v': if(g) g.v=num(v); break;
+      case 'g_c': if(g) g.c=num(v); break;
+      default: m.s[t]=v;
+    }
+  }
+  return m;
+}
+function k(v){ var a=Math.abs(v), t=a>=1e6?(v/1e6).toFixed(2)+'M':a>=1e3?(v/1e3).toFixed(1)+'K':Math.round(v).toLocaleString('en-US'); return t; }
+function sk(v){ return (v>0?'+':'')+k(v); }
+
+var LAST=null, FIRST=true;
+function render(m){
+  LAST=m; var root=document.getElementById('root');
+  var rows=m.rows.filter(function(r){return r.c>0;});
+  if(!rows.length){ root.innerHTML='<div class="nodata">No data for this selection. Check the filters.</div>'; return; }
+  rows.forEach(function(r){ r.u=r.v/r.c*100; r.d=r.v-r.c; });
+  rows.sort(function(a,b){return b.u-a.u;});
+  var lo=Math.min.apply(null,rows.map(function(r){return r.u;})), hi=Math.max.apply(null,rows.map(function(r){return r.u;}).concat([100]));
+  var min=Math.max(0,Math.floor((lo-1.5)/2)*2), max=Math.ceil((hi+1)/1)*1; if(max-min<6) min=max-6;
+  var W=(root.clientWidth||830)-12, nameW=Math.round(W*0.27), gapW=92, trW=W-nameW-gapW-24;
+  var grid='grid-template-columns:'+nameW+'px '+trW+'px '+gapW+'px';
+  var pos=function(u){ return Math.max(0,Math.min(100,(u-min)/(max-min)*100)); }, bx=pos(100);
+  var sv=esc(m.s.SER_V||'Actual'), sc=esc(m.s.SER_C||'Budget');
+  var o=['<div class="lg"><span><i style="background:var(--navy)"></i>'+sv+' as % of '+sc+'</span><span><b></b>'+sc+' = 100 %</span><span><i style="background:var(--neg)"></i>over budget</span></div><div class="rows">'];
+  rows.forEach(function(r,i){
+    var cl=Math.abs(r.d/r.c*100)<0.05?'neu':(r.d<0?'pos':'neg'), w=pos(Math.min(r.u,100)), ov=r.u>100?pos(r.u)-bx:0;
+    o.push('<div class="r" style="'+grid+'" title="'+esc(r.n)+'&#10;'+sv+': '+Math.round(r.v).toLocaleString('en-US')+'&#10;'+sc+': '+Math.round(r.c).toLocaleString('en-US')+'&#10;Used: '+r.u.toFixed(1)+' %">'+
+      '<div class="nm">'+esc(r.n)+'<small>'+k(r.v)+' of '+k(r.c)+'</small></div>'+
+      '<div class="trk"><div class="bar" data-w="'+w.toFixed(2)+'" style="width:'+(FIRST?0:w.toFixed(2))+'%"></div>'+
+      (ov?'<div class="ovr" data-w="'+ov.toFixed(2)+'" style="left:'+bx.toFixed(2)+'%;width:'+(FIRST?0:ov.toFixed(2))+'%"></div>':'')+
+      '<div class="bud" style="left:calc('+bx.toFixed(2)+'% - 1px)"></div>'+
+      '<div class="use" style="width:'+w.toFixed(2)+'%;justify-content:flex-end">'+(w>14?r.u.toFixed(1)+' %':'')+'</div></div>'+
+      '<div class="gap" style="color:var(--'+cl+')">'+sk(r.d)+'<br><span class="pill '+cl+'">'+(r.d>0?'+':'')+(r.d/r.c*100).toFixed(1)+' %</span></div></div>');
+  });
+  o.push('</div><div class="ax" style="'+grid+'"><div></div><div>');
+  for(var t=min;t<=max;t+=(max-min>12?4:2)) o.push('<span style="left:'+pos(t).toFixed(2)+'%">'+t+' %</span>');
+  o.push('</div><div></div></div>');
+  root.innerHTML=o.join('');
+  if(FIRST){ FIRST=false; setTimeout(function(){ [].forEach.call(root.querySelectorAll('[data-w]'),function(e){ e.style.width=e.getAttribute('data-w')+'%'; }); },30); }
+}
+
+function __exec(params){ try{ render(parseParams(params)); }
+  catch(e){ document.getElementById('root').innerHTML='<div class="nodata">Chart error: '+esc(e.message)+'</div>'; } }
+var RT=null;
+if(window.ResizeObserver){ new ResizeObserver(function(){ if(LAST){ clearTimeout(RT); RT=setTimeout(function(){ render(LAST); },80); } }).observe(document.body); }
+document.addEventListener('DOMContentLoaded',function(){ if(typeof __set!=='function' && window.PREVIEW_FEED) __exec(window.PREVIEW_FEED); });
+</script></body></html>

@@ -122,8 +122,8 @@ def detect(path, company=None):
     for c in cu_:
         cust_per_country[list(par[('C', list(par[('C', c)])[0])])[0]] += 1
     R.update(match=True, company=company,
-             database=('SalesPlanning_' + db_token(company)) if company else None,
-             project=('SalesPlanning_' + db_token(company) + '_ETL') if company else None,
+             database=('Sales_' + db_token(company)) if company else None,
+             project=('Sales_' + db_token(company) + '_ETL') if company else None,
              jedox_file=clean_name(path), measures=role, rows=len(data),
              legal_entities=[{'name': e, 'rows': le[e]} for e in ents],
              customer_area=sorted(ar_), countries=[{'name': c, 'customers': n} for c, n in cust_per_country.most_common()],
@@ -131,7 +131,10 @@ def detect(path, company=None):
                      'product_groups': len(gr_), 'product_subgroups': len(sg_), 'products': len(pr_)},
              product_groups=sorted(gr_), example_products=sorted(pr_)[:5], example_customers=sorted(cu_)[:5],
              months={v: [min(months[v]), max(months[v])] for v in sorted(months)},
-             expected={'by_measure': {role[r]: tot[r] for r in ('revenue', 'volume', 'price')},
+             # 2026-12-14: the price at a total is revenue / volume (the cube rule cSales_Price_30_LR), never the sum of prices
+             expected={'by_measure': dict({role[r]: tot[r] for r in ('revenue', 'volume')},
+                                          **{role['price']: {v: round(tot['revenue'][v] / tot['volume'][v], 2) if tot['volume'].get(v) else 0
+                                                             for v in tot['revenue']}}),
                        'revenue_actual_by_entity_year': rev_le})
     return R
 
@@ -206,7 +209,17 @@ def payload(path, out, company=None, jedox_name=None, database=None):
     cl("cDimension_Type_30_LD", "cDimension_Type_10_CT", "#_#_DIMENSION_")
     put("loads", "cSales_30_LD", "Cube", {"source": ref("cSales_25_FT"), "connection": ref("DB_00_OLAP"), "mode": "update", "cube": {"-name": "Sales Planning", "-splash": "disabled", "-cubeLayoutChangeMode": "none",
         "dimensions": {"dimension": [{"-name": x, "-input": x, **SC} for x in ["Version", "Month", "Legal Entity", "Product", "Customer", "Sales Planning_measure"]]}}, "bulksize": "100000"}, "load")
-    order = ["dMonth_30_LD", "cDimension_TimeEditorConf_30_LD", "dVersion_30_LD", "dLegalEntity_30_LD", "dProduct_30_LD", "dCustomer_30_LD", "dMeasure_30_LD", "dMeasure_Format_30_LR", "cDimension_Type_30_LD", "cSales_30_LD"]
+    # 2026-12-14 (Sales Overview build): without a rule Jedox ADDS the prices at every total (Actual all months read 854,393
+    # instead of 328.47). Two cube rules, loaded after the data: the price variance is price minus price, and every
+    # consolidated price is revenue / volume (base cells keep the loaded price).
+    V_ = "Sales Planning_measure"
+    put("extracts", "cSales_Price_10_ER", "Rule", {"mode": "manualDefinition", "rules": {"rule": [
+        {"-comment": f"{PRICE} variance = the version's price minus the comparison's price (never the variance of the amounts divided)", "-active": "true",
+         "definition": f"['Version':'Variance','{V_}':'{PRICE}'] = ['Version':'Actual'] - ['Version':'Budget']"},
+        {"-comment": f"{PRICE} on totals = {REV} / {VOL} (a weighted average price; base cells keep the loaded price)", "-active": "true",
+         "definition": f"['{V_}':'{PRICE}'] = C: ['{V_}':'{REV}'] / ['{V_}':'{VOL}']"}]}}, "extract")
+    put("loads", "cSales_Price_30_LR", "Rule", {"source": ref("cSales_Price_10_ER"), "connection": ref("DB_00_OLAP"), "cube": {"-name": "Sales Planning", **SC}, "mode": "update"}, "load")
+    order = ["dMonth_30_LD", "cDimension_TimeEditorConf_30_LD", "dVersion_30_LD", "dLegalEntity_30_LD", "dProduct_30_LD", "dCustomer_30_LD", "dMeasure_30_LD", "dMeasure_Format_30_LR", "cDimension_Type_30_LD", "cSales_30_LD", "cSales_Price_30_LR"]
     put("jobs", "cSales_sJob", "Standard", {"executions": {"execution": [{"-type": "load", "-nameref": n, **SC} for n in order]}}, "job")
     json.dump(C, open(out, "w"), ensure_ascii=False)
     print("PROJECT", P); print("DATABASE", DB); print("FILE //Default/Public Files/" + FILE)
@@ -292,7 +305,7 @@ def detect_pnl(path, company=None):
                                           for y in ('2024', '2025', '2026')}) for e in les)
     size = sorted(les, key=lambda e: -sum(x for k, x in cells.items() if k[0] == 'Actual' and k[2] == e and kids and k[3] in kids[rev]))
     tok = db_token(company) if company else None
-    R.update(match=True, company=company, database=('PnLPlanning_' + tok) if tok else None, project=('PnLPlanning_' + tok + '_ETL') if tok else None,
+    R.update(match=True, company=company, database=('PnL_' + tok) if tok else None, project=('PnL_' + tok + '_ETL') if tok else None,
              jedox_file=clean_name(path), rows=len(cells),
              legal_entities=[{'name': les[e]['name'], 'country': les[e]['country'], 'code': e} for e in size],
              revenue_lines=[acc[a]['name'] for a in kids[rev]],
@@ -444,7 +457,7 @@ def detect_opex(path, company=None):
     totals = [k[1] for k, p in par.items() if k[0] == 'T' and p == {'All Cost Types'}]
     subs = OrderedDict((t, [k[1] for k, p in par.items() if k[0] == 'T' and p == {t}]) for t in totals)
     n_el = sum(1 for k, p in par.items() if k[0] == 'T' and list(p)[0] not in totals and list(p)[0] != 'All Cost Types')
-    R.update(match=True, company=company, database=('OPEXPlanning_' + tok) if tok else None, project=('OPEXPlanning_' + tok + '_ETL') if tok else None,
+    R.update(match=True, company=company, database=('OPEX_' + tok) if tok else None, project=('OPEX_' + tok + '_ETL') if tok else None,
              jedox_file=clean_name(path), rows=len(data),
              cost_center_groups=[{'name': g, 'cost_centers': ccs[g]} for g in groups],
              cost_type_totals=[{'name': t, 'subgroups': subs[t]} for t in totals],

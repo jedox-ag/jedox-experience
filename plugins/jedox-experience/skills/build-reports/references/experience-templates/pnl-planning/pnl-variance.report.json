@@ -183,7 +183,7 @@
  ],
  "chart_look": "clean",
  "_template": {
-  "model": "P&L Planning (PnLPlanning_<Company>)",
+  "model": "P&L Planning (PnL_<Company>)",
   "report": "P&L Variance Analysis",
   "shows": "P&L Variance Analysis: 4 KPI cards, profit bridge by legal entity, revenue by business line, EBITDA heatmap by entity and month, every line with its variance",
   "approved": "2026-12-14, imported and confirmed on PnLPlanning_CemexUSA",

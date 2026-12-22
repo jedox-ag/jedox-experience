@@ -927,6 +927,37 @@ def shown_ranges(book):
                     if m:
                         out.append((m.group(1) or sn, L.colnum(m.group(2)), int(m.group(3)), L.colnum(m.group(4)), int(m.group(5)),
                                     'chart' if t == 'dchart' else 'widget', nm)); break
+    return out + chart_feeders(book, out)
+
+
+def chart_feeders(book, shown):
+    """2026-12-16: the cells a chart source's own formulas read on the same sheet (followed through formula cells, not
+    through cube reads) - the stacked bridge's running total reads the waterfall points, whose cube reads were never
+    probed, so the drawing found the bridge empty. One single-cell range per feeder cell; a book whose chart sources hold
+    no such references gets nothing more."""
+    cells = {}
+    for s_ in (getattr(book, 'ib', None) or {}).get('sheets') or []:
+        for c_ in s_.get('cells') or []:
+            if c_.get('f'): cells[(s_['name'], c_['r'])] = c_['f']
+    if not cells: return []
+    inside = set(); todo = []
+    for sn, c1, r1, c2, r2, kind, nm in shown:
+        if kind != 'chart': continue
+        for (sh_, ref_), f_ in cells.items():
+            if sh_ != sn: continue
+            m = re.fullmatch(r'([A-Z]+)(\d+)', ref_)
+            if m and c1 <= L.colnum(m.group(1)) <= c2 and r1 <= int(m.group(2)) <= r2:
+                inside.add((sh_, ref_)); todo.append((sh_, ref_, nm))
+    out, seen = [], set(inside)
+    while todo and len(seen) < 4000:
+        sh_, ref_, nm = todo.pop()
+        f_ = re.sub(r'"(?:[^"]|"")*"', '', cells.get((sh_, ref_)) or '')
+        for m in re.finditer(r"(?<![A-Za-z_!.])\$?([A-Z]{1,3})\$?(\d+)(?![\w(:])", f_):
+            k_ = (sh_, m.group(1) + m.group(2))
+            if k_ in seen or k_ not in cells: continue
+            seen.add(k_); todo.append((sh_, k_[1], nm))
+            cc, rr = L.colnum(m.group(1)), int(m.group(2))
+            out.append((sh_, cc, rr, cc, rr, 'feed', nm))   # probed, never label-checked or drawn
     return out
 
 
@@ -1084,7 +1115,7 @@ def prior_override(book):
     if not c: return None
     v = (c.get('f') or c.get('v') or '').strip()
     v = v[1:-1].replace('""', '"') if v.startswith('"') and v.endswith('"') else v
-    return [x for x in v.split('|') if x] if v else None
+    return [x for x in v.split('|') if x]   # an empty list is the spec's own word: no version reads the year before
 
 
 def _version_arg(f, vix):

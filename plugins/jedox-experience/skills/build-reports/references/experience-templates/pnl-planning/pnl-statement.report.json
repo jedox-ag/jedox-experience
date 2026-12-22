@@ -154,7 +154,7 @@
  ],
  "width": 1288,
  "_template": {
-  "model": "P&L Planning (PnLPlanning_<Company>)",
+  "model": "P&L Planning (PnL_<Company>)",
   "report": "P&L Statement",
   "shows": "P&L Statement: 4 KPI cards, Revenue and EBITDA by Month, the P&L for the year vs comparison, the P&L by month (trees open at the main steps)",
   "approved": "2026-12-14, imported and confirmed on PnLPlanning_CemexUSA",

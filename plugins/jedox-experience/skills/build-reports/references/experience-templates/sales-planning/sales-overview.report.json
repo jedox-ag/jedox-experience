@@ -1,0 +1,51 @@
+{
+ "database": "@DB",
+ "cube": "Sales Planning",
+ "title": "Sales Overview",
+ "crumb": "Sales · Monthly review",
+ "width": 1288,
+ "brief": {
+  "decision": "The sales director checks every month whether volume, price and revenue are on track against the comparison, and which month, product group, legal entity and country explain it.",
+  "build_style": "native",
+  "page_type": "monitor",
+  "pattern": "exec-glance",
+  "pattern_reason": "A ten-second read: the monthly sales trend with its three headline numbers beside it, then the product mix, the entities against the comparison and where sales sit by country.",
+  "visual_kit": "auto",
+  "questions": [
+   {"id": "Q1", "text": "Are volume, price and revenue on track against the comparison?", "asks": "How does it compare with the comparison?", "charts": ["column"]},
+   {"id": "Q2", "text": "How do revenue and volume move month by month?", "asks": "How is it moving over time?", "charts": ["column_line"], "fit": "two-units"},
+   {"id": "Q3", "text": "Which product group brings the revenue?", "asks": "What is it made of?", "charts": ["doughnut"], "fit": "parts-small"},
+   {"id": "Q4", "text": "Which legal entity is ahead or behind the comparison?", "asks": "How does it compare with the comparison?", "charts": ["column"]},
+   {"id": "Q5", "text": "Where does the revenue sit, by product line and country?", "asks": "How are things spread, and how do they relate?", "charts": ["heatmap"]}
+  ],
+  "semantics": {"@PRICE": "ratio", "*": "sum"}
+ },
+ "filters": [
+  {"role": "time", "var": "varPeriod"},
+  {"role": "version", "var": "varVersion"},
+  {"role": "comparison", "var": "varComparison"},
+  {"dim": "Legal Entity", "var": "varEntity", "root": "@LE_ROOT"}
+ ],
+ "rows": [
+  {"layout": "wide+narrow", "heading": "Sales Trend", "subtitle": true, "panels": [
+    {"title": "{@REVENUE} and {@VOLUME} by Month", "q": "Q2", "type": "column_line", "measure": "@REVENUE", "line": "@VOLUME", "x": "months", "series": ["version", "comparison"], "height": 334},
+    {"title": "Year at a Glance", "q": "Q1", "type": "kpi_stack", "kpis": [
+      {"title": "@VOLUME", "measure": "@VOLUME", "q": "Q1"},
+      {"title": "@PRICE", "measure": "@PRICE", "q": "Q1"},
+      {"title": "@REVENUE", "measure": "@REVENUE", "q": "Q1"}]}
+  ]},
+  {"layout": "3-up", "heading": "Where the Sales Come From", "panels": [
+    {"title": "{@REVENUE} by Product Group", "q": "Q3", "type": "doughnut", "measure": "@REVENUE", "x": {"dim": "Product", "elements": ["@PROD_GROUPS"]}, "series": ["version"], "height": 330},
+    {"title": "{@REVENUE} by Legal Entity", "q": "Q4", "type": "column", "measure": "@REVENUE", "x": {"dim": "Legal Entity", "elements": ["@LE_BASE"]}, "series": ["version", "comparison"], "labels": {"@LE_SHORT": true}, "height": 330},
+    {"title": "{@REVENUE} by Country", "q": "Q5", "type": "heatmap", "measure": "@REVENUE", "rows": {"dim": "Product", "elements": ["@PROD_LINES"]}, "x": {"dim": "Customer", "elements": ["@COUNTRIES"]}, "short_labels": true, "height": 330}
+  ]}
+ ],
+ "_template": {
+  "model": "Sales Planning (Sales_<Company>)",
+  "report": "Sales Overview",
+  "shows": "Sales Overview (1288 wide): Revenue and Volume by Month beside a Year at a Glance stack (Volume, Price, Revenue), Revenue by Product Group, by Legal Entity, and by Product Line and Country (heatmap)",
+  "needs": "the price rule on the cube (Price at totals = Revenue / Volume) - build-model writes it; without it the compiler stops and asks",
+  "approved": "2026-12-14, imported and confirmed on SalesPlanning_8c88743eCemexUSA",
+  "fill": "python3 -I scripts/experience_template.py fill <this> WORK/raw.json report.json"
+ }
+}

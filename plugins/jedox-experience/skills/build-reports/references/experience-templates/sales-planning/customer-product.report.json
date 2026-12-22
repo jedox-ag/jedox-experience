@@ -1,0 +1,139 @@
+{
+ "database": "@DB",
+ "cube": "Sales Planning",
+ "title": "Customer and Product Performance",
+ "crumb": "Sales · Customers and products",
+ "width": 1288,
+ "brief": {
+  "decision": "The sales director decides which customers and products to focus on: who brings most of the revenue, who is ahead or behind the comparison, and how volume and price explain it.",
+  "build_style": "native",
+  "page_type": "explore",
+  "pattern": "ranking-performance",
+  "pattern_reason": "A sales lead asks who matters most and who is ahead or behind: the top customers against the comparison beside the product mix, then every customer with volume, price and revenue.",
+  "visual_kit": "off",
+  "questions": [
+   {
+    "id": "Q1",
+    "text": "Which top customers bring the revenue, and are they ahead or behind the comparison?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "bar"
+    ]
+   },
+   {
+    "id": "Q2",
+    "text": "Which product lines bring the revenue, and at what price?",
+    "asks": "How is it moving over time?",
+    "charts": [
+     "column_line"
+    ]
+   },
+   {
+    "id": "Q3",
+    "text": "For every customer, how do volume, price and revenue compare?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "bar"
+    ]
+   }
+  ],
+  "semantics": {
+   "@PRICE": "ratio",
+   "*": "sum"
+  }
+ },
+ "filters": [
+  {
+   "role": "time",
+   "var": "varPeriod"
+  },
+  {
+   "role": "version",
+   "var": "varVersion"
+  },
+  {
+   "role": "comparison",
+   "var": "varComparison"
+  },
+  {
+   "dim": "Legal Entity",
+   "var": "varEntity",
+   "root": "@LE_ROOT"
+  }
+ ],
+ "rows": [
+  {
+   "layout": "2-up",
+   "heading": "Who Buys the Most",
+   "panels": [
+    {
+     "title": "{@REVENUE}, Top 15 Customers",
+     "q": "Q1",
+     "type": "bar",
+     "measure": "@REVENUE",
+     "x": {
+      "dim": "Customer",
+      "elements": [
+       "@TOP_CUSTOMERS"
+      ]
+     },
+     "series": [
+      "version",
+      "comparison"
+     ],
+     "height": 420
+    },
+    {
+     "title": "{@REVENUE} and Price by Product Line",
+     "q": "Q2",
+     "type": "column_line",
+     "measure": "@REVENUE",
+     "line": "@PRICE",
+     "x": {
+      "dim": "Product",
+      "elements": [
+       "@PROD_LINES"
+      ]
+     },
+     "series": [
+      "version"
+     ],
+     "height": 420,
+     "labels": {
+      "@PROD_LINE_SHORT": true
+     }
+    }
+   ]
+  },
+  {
+   "layout": "1-up",
+   "heading": "Every Customer",
+   "panels": [
+    {
+     "title": "Customers: Volume, Price and Revenue",
+     "q": "Q3",
+     "type": "table",
+     "columns": "measures",
+     "measures": [
+      "@VOLUME",
+      "@PRICE",
+      "@REVENUE"
+     ],
+     "rows": {
+      "dim": "Customer",
+      "root": "@CUST_AREA",
+      "level": 3
+     }
+    }
+   ]
+  }
+ ],
+ "_template": {
+  "model": "Sales Planning (Sales_<Company>)",
+  "report": "Customer and Product Performance",
+  "shows": "Customer and Product Performance (1288 wide, all native): Revenue of the top 15 customers against the comparison (paired bars) beside Revenue and Price by Product Line (columns + a price line on a second axis) · every customer (area > country > region open, customers collapsed) with volume, price and revenue against the comparison and Var. %",
+  "needs": "the price rule on the cube (build-model writes it) and the top-15 ranking read: experience_template.py prints it as NEXT",
+  "approved": "2026-12-16, imported and confirmed on SalesPlanning_8c88743eCemexUSA (all native, no widgets - user rule)",
+  "fill": "python3 -I scripts/experience_template.py fill <this> WORK/raw.json report.json --profile WORK/profile.json --ranking WORK/res/top_customers.json"
+ }
+}
