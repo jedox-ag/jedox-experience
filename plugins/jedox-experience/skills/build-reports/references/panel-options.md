@@ -130,7 +130,7 @@ ask; nothing is assumed. Pick the chart by the question (`references/report-inte
 | `kpi_tiles` | `measures`, `cost` (a list of them), `spark` (default true) | 2-6 tiles; card >= 340 | `{"type": "kpi_tiles", "measures": ["Net Sales", "COGS", "Gross Margin %"], "cost": ["COGS"]}` |
 | `pareto` | `measure`, `by` (required), `labels` | 2-20 bars; card >= 80 + 30 per bar (15: 530) | `{"type": "pareto", "measure": "Net Sales", "by": {"dim": "Customers", "elements": [...]}}` |
 | `funnel` | `stages` `{"dim", "elements"}` in the user's order (required), `measure` (not when the stages are measures), `labels` | 2-8 stages; card >= 340 | `{"type": "funnel", "measure": "Quantity", "stages": {"dim": "Order Status", "elements": ["Planned", "Confirmed", "Delivered"]}}` |
-| `ibcs_variance` | `measure`, `by` (required), `cost` (true / false / a list of rows), `labels`; a comparison filter | 1-15 rows; card >= 520 | `{"type": "ibcs_variance", "measure": "Net Sales", "by": {"dim": "Customers", "elements": [...]}}` |
+| `ibcs_variance` | `measure`, `by` (required), `cost` (true / false / a list of rows), `labels`, `unit` (opt-in `""` / `"K"` / `"M"`: the unit a filtered slice needs - one cost centre's gaps in K under totals in M showed "-0.0M"); a comparison filter | 1-15 rows; card >= 520 | `{"type": "ibcs_variance", "measure": "Net Sales", "by": {"dim": "Customers", "elements": [...]}}` |
 
 - `target`: `{"version": "Budget"}` (the same measure of a target version) or `{"measure": "Sales Target"}` (a target
   measure of the same version). `bands` (bullet): 1-3 ascending shares of the target, `[0.8, 1.0]` = 80 % and 100 %.

@@ -1,6 +1,6 @@
 ---
 name: build-model
-description: "Build a Jedox model from Excel or CSV files through the Jedox MCP connector: database, dimensions, a Time-type Month, cubes, Integrator ETL, the data load, rules and a live check that the numbers match the file. Reads clean tables, report layouts with subtotals, planning templates, calculation sheets and files spread over several tabs, in any language. Use when someone attaches a workbook and says 'build a model', 'analyse the file and build a model', 'load this into Jedox', 'create a database from my Excel', or picks one of the Jedox Experience files (P&L, OPEX or Sales Planning). Not for reports, dashboards or planning screens (build-reports) and not for changing an existing model."
+description: "Build a Jedox model from Excel or CSV files through the Jedox MCP connector: database, dimensions, a Time-type Month, cubes, Integrator ETL, the data load, rules and a live check that the numbers match the file. Reads clean tables, report layouts with subtotals, planning templates, calculation sheets and files spread over several tabs, in any language. Use when someone types 'Start my Jedox MCP Experience' (with or without a file), or attaches a workbook and says 'build a model', 'analyse the file and build a model', 'load this into Jedox', 'create a database from my Excel', or picks one of the Jedox Experience files (P&L, OPEX or Sales Planning). Not for reports, dashboards or planning screens (build-reports) and not for changing an existing model."
 ---
 
 # Build model (v5.2)
@@ -9,8 +9,13 @@ description: "Build a Jedox model from Excel or CSV files through the Jedox MCP 
 
 This skill runs in a **Jedox Experience**: a prospect builds their own Jedox model from an Excel file, through the Jedox MCP connector, then builds canvas reports on it. The person in the chat is a business user, not a Jedox developer.
 
+- **Silent between tool calls - read this first** (user decision 2026-12-19, after a prospect saw "Matched as opex. Next: the Why Jedox message (opex variant), reference file, tenant and name check."). **Every word you write in the chat reaches the prospect**, also a short note between two tool calls. Write only the texts this skill gives you to send: the welcome and *Why Jedox*, the start texts of `references/start-flow.md` (*You are all set*, the cards and their line, the company question, the sample-file lines, the attach line, the other-file line), the progress lines, the analysis and the model (E3) or the CARD (R3), the questions, a plain answer to a question the prospect asked, and the closing message. **Never write a note to yourself:** no "Matched as opex", "Next: ...", "Now I will ...", "Loading the tools", "Reading the reference", "Tenant set", "Done", "The file check passed", no step names (E1, R4), no skill, file, script, tool, tenant or connector names, no summary of what you just did or plan to do. A message that only makes tool calls carries **no text at all**. When you are unsure whether a sentence is for the prospect, leave it out. This holds in every step, S1 to S5, E1 to E6 and R1 to R8, on every file.
+- **"Start my Jedox MCP Experience" starts without a file** (user decision 2026-12-21): the welcome, the silent Jedox check and *You are all set*, the three use-case cards (Sales, OPEX, P&L, all equal), *Why Jedox* for the card picked, then S5 (the sample file is shown and read from the session; if that fails, the prospect is asked to attach it). Order, texts and the cards: `references/start-flow.md`, section *S: the start without a file* below. Then E1 runs on the file, with no welcome and no *Why Jedox* again.
+- **The welcome comes first, while the file is read** (when the conversation starts with an attached file instead): once per conversation, the very first thing the prospect sees is the welcome (Part 1), word for word from `references/welcome.md`, sent before the first tool call of E1 (or R1 for any other file), so nobody waits in silence; *Why Jedox* (Part 2) follows as soon as the file is read, in the variant for its kind (sales, pnl, opex, else generic). Never repeat either in the same conversation.
+- **Never leave them waiting, and sell at every step** (`references/experience-voice.md`, user decisions 2026-12-19): before every step that runs in the background, send its progress line first (Step 1 to 4 of 4, then the *While you wait* lines), so the prospect always has something to read; every message that reports something done says what it saves or gives the business; their own names (the measures as the file names them, never "revenue" or "volume"); one insight from their own data at the analysis and at the closing; a Jedox word on their screen is explained once, in brackets. Never write a status line of your own ("Still running", "reading again", "loading the Measure dimension"). Every progress line is sent exactly as written, in the variant that fits this file (sales, pnl, opex, or generic for the user's own file) - never a Sales line on another file, never a word of your own added.
 - **Plain words in every message the user sees.** The questions keep their recommended answers, but say what each one means in business words ("Should headcount show the last month's value at year level?"). Never show a script name, a file path, a flag or a raw tool message; run the checks silently.
 - **The final report** (section 3) is shown after a short plain summary of three to five lines: the database, what was built (cubes, dimensions), and whether every number matches the file.
+- **Show where the model is:** after that summary, the *See your model in Jedox* steps (Modeller, the database, Dimensions, Cubes) with the picture `x2m/model-guide.png`, as in `references/experience-pnl.md` (*Closing message*), filled with this model's database, dimensions and cubes. No Integrator steps.
 - **Every write to the database still asks first**, in plain words.
 - **When the model is live and reconciled, offer reports:** hand over to `build-reports`, *After a model is built: offer reports* - in the same message as the summary, never as a separate turn.
 - **The Experience files are built on the fast path first:** before R1, every single attached `.xlsx` goes through section 0. Only a file it does not recognise takes the runbook below.
@@ -20,7 +25,7 @@ This skill runs in a **Jedox Experience**: a prospect builds their own Jedox mod
 
 **Never fabricate or assume information the files, the brief or the user did not give; ask instead** - inside the one question round, never a round of its own. A missing year, fiscal start, unit or meaning is asked with its recommended answer, never filled in silently (*What is proven, and by what*: "A missing fact is asked, never defaulted silently").
 
-**Trigger:** one or more workbooks (.xlsx/.xlsm/.xls/.csv) are attached, possibly with a brief (requirements, scoping notes, slides), and the presenter says "Analyse the file and build a model" or asks to model or load it into Jedox. Run the whole flow from that prompt.
+**Trigger:** "Start my Jedox MCP Experience" (no file needed: *S: the start without a file*), or one or more workbooks (.xlsx/.xlsm/.xls/.csv) are attached, possibly with a brief (requirements, scoping notes, slides), and the presenter says "Analyse the file and build a model" or asks to model or load it into Jedox. Run the whole flow from that prompt.
 
 **Environment:** the Cowork Linux sandbox: bash, `python3` with openpyxl, the attachment under `/sessions/<id>/mnt/uploads/`, the outputs folder under `/sessions/<id>/mnt/outputs/`, and LibreOffice for `.xls`/`.xlsb`/`.ods` (versions probed: `references/model-detail.md`, *Versions*). Outside this sandbox, R1 does not run.
 
@@ -53,6 +58,10 @@ This skill runs in a **Jedox Experience**: a prospect builds their own Jedox mod
 
 `references/what-the-profiler-handles.md` lists the content patterns the profiler resolves.
 
+## S. The start without a file
+
+When the prospect types **Start my Jedox MCP Experience** (or the same in other words) and no file is attached, run `references/start-flow.md` exactly: S1 + S2 (the welcome, then the silent Jedox check and *You are all set*, one message), S3 (the use-case cards, same message), S4 (*Why Jedox* in the variant of the card picked), S5 (the sample file is shown; its fallback asks the prospect to attach it). After S5 shows the file, go on with E1 on that same workbook in the session outputs folder (or R1 for a file that is not one of the three), with no welcome and no *Why Jedox* again. A file already attached to the start message skips S3 to S5: E1 as usual. The card never overrides the file: `references/start-flow.md`, *When the file is not the one picked*.
+
 ## 0. Experience files: the fast path
 
 The Experience workbooks keep one fixed layout; only the names differ per company. This section recognises such a file by its structure, reads every name from it, and builds the model live through Integrator with a design that is already proven, so the build needs no profiling round and no design questions. It covers the **Sales Planning**, the **P&L Planning** and the **OPEX Planning** file (`kind` sales / pnl / opex in the detect output); any other file takes the runbook (section 2).
@@ -61,28 +70,37 @@ Everything is real: the analysis comes from reading the attached file now, every
 
 ### E1: read the file and load the tools (one message)
 
+**0) The welcome** (first conversation build only, and only when the start S1 did not already send it): `references/welcome.md` **Part 1**, sent as its first call, before a), followed by the *Step 1 of 4* line of `references/experience-voice.md`; then a) and b) in the same message, with no other text. After the start (S1 to S5), or on a second file: only the *Step 1 of 4* line. b) is skipped when S2 already loaded the tools in this conversation.
+
 **a) bash** (the same skill search as R1, then the reader):
 ```bash
 O="<OUT>/x2m"; mkdir -p "$O"
+[ -f "$O/.start" ] || date +%s > "$O/.start"   # the start of the Experience, for the closing message
 K="<SKILL>"; [ -f "$K/scripts/experience_files.py" ] || K="${CLAUDE_SKILL_DIR}"
 [ -f "$K/scripts/experience_files.py" ] || K=$(python3 -I -c "import glob,os;c=sorted(glob.glob('/sessions/*/mnt/.local-plugins/**/skills/build-model/scripts/experience_files.py',recursive=True)+glob.glob('/sessions/*/mnt/.claude/skills/build-model/scripts/experience_files.py'),key=os.path.getmtime);print(os.path.dirname(os.path.dirname(c[-1])) if c else '')")
 [ -f "$K/scripts/experience_files.py" ] || { echo "experience: NOT FOUND"; exit 0; }
 cp "$K/scripts/experience_files.py" "$O/experience_files.py"
+cp "$K"/assets/*.png "$O/" 2>/dev/null
 cd /tmp && python3 -I "$O/experience_files.py" detect "<FILE>" > "$O/detect.json"; cat "$O/detect.json"
 ```
-- `"match": false`, or `experience: NOT FOUND`: say nothing about it and continue with R1 (the normal runbook) in the same message.
-- `"match": true`: continue here.
+- `"match": true`, `"match": false`, or `experience: NOT FOUND`: say nothing about it (never "Matched as ...", never "Next: ...") and continue with R1 (the normal runbook) in the same message.
+- `"match": true`: continue here, with no text before E2's first call.
 
 **b) ToolSearch** (same message): the R1 b) list, plus `schema_RootListDatabases`.
 
 ### E2: tenant and name check (one message)
 
-R2 as written, then `schema_DatabaseExists` with the `database` from detect. When `company` is null, the database name is asked in E3 (the reference, *Gate*).
+**First call of E2** (first conversation build only, and only when the start S4 did not already send it): `references/welcome.md` **Part 2**, the *Why Jedox* variant for `kind` in `detect.json`, word for word. After the start, a `kind` other than the card picked gets the one line of `references/start-flow.md` (*When the file is not the one picked*) here instead; the same `kind` gets no text. Then R2 as written (skipped when S2 already set the tenant in this conversation), then `schema_DatabaseExists` with the `database` from detect. When `company` is null, the database name is asked in E3 (the reference, *Gate*).
 - The database exists: offer `<database>_2` (the next free number, checked the same way) in the E3 gate. Never write into an existing database.
 
 ### E3: analysis, model and the one gate (one message)
 
-The analysis, the model table, the upload steps and the AskUserQuestion Upload gate, exactly as the reference shows them, filled from `detect.json`. The question box can hide the text above it, so the gate question itself carries the upload steps. "Yes, uploaded - start building" approves the build and the data load; "Not yet" writes nothing and sends the same question again on the next message.
+<!-- PLACEHOLDER 2 (for the colleague's tool): the tool that puts the file into Jedox Designer (Default > Public Files)
+     goes here. With it, the upload steps and the two pictures below are left out. The Upload gate question stays,
+     reworded as the build approval: every write to Jedox still asks first (rule 1), and "start building" is that
+     approval. Until the tool is added, the manual upload below runs unchanged. -->
+
+The analysis, the model table, the upload steps, the pictures of where to click (`present_files` `x2m/upload-guide.png` and `x2m/import-guide.png`) and the AskUserQuestion Upload gate, exactly as the reference shows them, filled from `detect.json`. The question box can hide the text above it, so the gate question itself carries the upload steps. "Yes, uploaded - start building" approves the build and the data load; "I need help with the upload" writes nothing, walks through the upload again and sends the same question (the reference, *Gate*).
 
 ### E4: project, file check (after "Yes, uploaded - start building"; one message per step)
 
@@ -95,11 +113,11 @@ The analysis, the model table, the upload steps and the AskUserQuestion Upload g
 
 1. `modeller_RootAddDatabase` with DATABASE.
 2. Each load of LOADS, in that order, one at a time: `etl_ExecuteComponent`, then `etl_GetExecutionHistory` (`projects` = PROJECT, `pageSize` 1). It must show that load `Completed successfully` with errors 0 and warnings 0 before the next one starts; `Queued` or `Running`: read again. A failed load runs once more alone; a second failure stops and reports what exists (rule 2).
-3. One short progress line per group: dimensions, then the data load.
+3. The progress lines of the reference, word for word (`send_user_message`), each sent **before** the calls it announces: after E4, before the dimension loads, before the data load, before the check reads (E6). A history read that shows the load still `Queued` or `Running`: send the next unused *While you wait* line of the variant for this `kind` (`references/experience-voice.md`), then read again; a load that is already complete gets no line. Every line exactly as written: never add a count of loads, a "still running" or any sentence of your own, before or after it.
 
 ### E6: the check and the hand-over (one message)
 
-The `reporter_GetCubeDataResponse` reads the reference lists (*Check reads*), in one message. Every value, rounded to 2 decimals, must equal `expected` in `detect.json`. Then the closing message from the reference: the summary, the table "in your file / in Jedox", and the offer of reports (`build-reports`, *After a model is built: offer reports*). A difference is never hidden: show it and stop.
+The `reporter_GetCubeDataResponse` reads the reference lists (*Check reads*), in one message. Every value, rounded to 2 decimals, must equal `expected` in `detect.json`. Then the closing message from the reference: the summary, the table "in your file / in Jedox", *See your model in Jedox* with its picture, and the offer of reports (`build-reports`, *After a model is built: offer reports*). A difference is never hidden: show it and stop.
 
 ## 1. Rules
 
@@ -113,7 +131,7 @@ The `reporter_GetCubeDataResponse` reads the reference lists (*Check reads*), in
    - Cubes are added only after every dimension load shows errors 0 and warnings 0 and `VERIFY STRUCTURE` and `VERIFY PROPERTIES` printed OK. A warning is a failure: rows with unknown elements are skipped without an error.
 5. **Reconcile with the VERIFY CMD** (its `--db {{DB}}` replaced; `--transcript <file>` when it reads the wrong session - R5 step 9). It reads this session's tool answers, including big answers saved to files, and compares them with the plan exactly - and the `ANCHOR <cube>` read with the workbook's raw-cell anchors, to the cent (it prints `RECONCILIATION: reconciled` or `not reconciled` with the coordinates, the source formula and, on a difference, the narrowing steps).
 6. **Rules:** create only the ticked ones, only after VERIFY DATA passed, and parse each one first.
-7. **One message per round, calls in the order written.** Calls in one message run one after another. Text you write is limited to the CARD, one-line status lines when something fails, and the final report.
+7. **One message per round, calls in the order written.** Calls in one message run one after another. Text you write, in every step (S1 to S5, E1 to E6 and R1 to R8), is limited to the welcome and *Why Jedox* (`references/welcome.md`), the start texts and cards (`references/start-flow.md`), the progress lines of `references/experience-voice.md` (sent before the calls they announce), the analysis and model of E3 or the CARD, the questions, a plain answer to the prospect's own question, and the final report or closing message. A message with tool calls and nothing on this list carries no text (*Silent between tool calls*). When something fails, the prospect reads one plain sentence in business words ("Something did not load as expected. Nothing else was changed; I am trying once more."), never the tool's message and never a note to yourself; a stop is reported in the final report.
 
 ## 2. Runbook
 
@@ -126,9 +144,12 @@ Paths (bash):
 
 ### R1: profile and load the tools (one message)
 
+**0) The welcome** (only when neither the start S1 nor E1 already sent it in this conversation): `references/welcome.md` Part 1, then Part 2 in its *generic* variant, as its first calls, before a). When the start sent them, nothing here.
+
 **a) bash:**
 ```bash
 O="<OUT>/x2m"; mkdir -p "$O"; date +%s > "$O/.t0"
+[ -f "$O/.start" ] || date +%s > "$O/.start"   # the start of the Experience, for the closing message
 K="<SKILL>"; [ -f "$K/scripts/profile_excel.py" ] || K="${CLAUDE_SKILL_DIR}"   # a host path bash cannot open falls through to the search below
 [ -f "$K/scripts/profile_excel.py" ] || K=$(python3 - "$O" <<'PY'
 import glob, os, sys, zipfile
@@ -148,6 +169,7 @@ PY
 )
 [ -n "$K" ] || { echo "skill: NOT FOUND"; exit 1; }
 cp "$K/scripts/profile_excel.py" "$O/profile_excel.py" && echo "skill: $K"
+cp "$K"/assets/*.png "$O/" 2>/dev/null
 cd /tmp && python3 -I "$O/profile_excel.py" "<FILE>" ["<FILE2>" ...] --out "$O/profile.json"
 ```
 *Check:* the output shows a `skill:` path, then a `STATUS` line, and ends with `profiled in`.
@@ -164,7 +186,7 @@ cd /tmp && python3 -I "$O/profile_excel.py" "<FILE>" ["<FILE2>" ...] --out "$O/p
 
 Also load `AskUserQuestion` and `mcp__cowork__present_files` if they are deferred.
 
-*Check:* the schemas came back. If no Jedox connector exists, tell the presenter to connect the Jedox MCP and stop.
+*Check:* the schemas came back. If no Jedox tools came back, send the *When Jedox is not connected* message of `references/welcome.md` (plain words, no connector or tenant words) and stop.
 
 ### R2: the tenant (one message)
 
@@ -177,7 +199,7 @@ Also load `AskUserQuestion` and `mcp__cowork__present_files` if they are deferre
 
 1. Paste the CARD block (between `==== CARD` and `==== QUESTIONS`) unchanged, as a code block. If it holds a `BLOCKED` line or `LOAD FILE CHECK FAILED`, go to R3-B instead of steps 2–5.
 2. bash `cat <OUT>/x2m/plan.txt`. *Check:* the PLAN shows `CREATE`, `UPDATE`, `CONNECTION`, `CHECK`, `DIM LOADS`, `DIM LOAD HISTORY`, `PROPERTIES`, `CUBES`, `CUBE LOAD ROUNDS`, `CUBE LOAD HISTORY` and `VERIFY CMD` lines.
-3. `present_files` with `x2m/<the CARD's LOAD FILE name>`, and `x2m/requirements.md` when the CARD has a REQUIREMENTS block. *Check:* the cards appear.
+3. `present_files` with `x2m/<the CARD's LOAD FILE name>` `x2m/upload-guide.png` and `x2m/import-guide.png` (the pictures of where to click), and `x2m/requirements.md` when the CARD has a REQUIREMENTS block. *Check:* the cards appear.
    In the same message, the upload steps for someone new to Jedox, word for word from `references/upload-steps.md` (load-file form) - the Approve question repeats them in short.
    In the same message, read only (D.29, the CONNECTION line): when R2 was skipped `internal_SetSelectedTenant(<tenant>)` twice, then `etl_GetProjectSummaries`. It lists the tenant's projects; R4 copies the OLAP connection from one of them.
 4. **Reviewer, only when the PLAN shows `REVIEW BRIEF ... recommended`** (the card has a reading uncertainty) **and the `Agent` tool exists:** one `Agent` call, `subagent_type` general-purpose, prompt `Read <the REVIEW BRIEF path> and do exactly what it says. Reply in at most 12 lines.` It takes about half a minute. `REVIEW not needed` means: no reviewer.
@@ -224,6 +246,8 @@ If everything is equal, go to R5. Anything else is a row of the decision table (
 
 ### R5: database, dimensions and the structure check (one message, in this order)
 
+In a Jedox Experience, the first call of R5 is the *Step 3 of 4* line, then the *generic* *Building your dimensions* line of `references/experience-voice.md` (send_user_message, word for word); a history read that shows a load still `Queued` or `Running` gets the next *generic* *While you wait* line, nothing else.
+
 0. Only after R4b: **one** `etl_UpdateComponent` with `{"<PROJECT>.connections.c_Olap_Target": {"connection": {...}}}` - the PLAN's connection with the copied `host`, `port`, `useLoginCred` and `ssl`, `-name` `c_Olap_Target` and `database` `<db>` kept.
 1. `modeller_RootAddDatabase(<db>)`. *Check:* no error.
 2. `etl_TestComponent` on `<PROJECT>.connections.c_Olap_Target` (waitForTermination true).
@@ -239,6 +263,8 @@ If everything is equal, go to R5. Anything else is a row of the decision table (
 *Check:* every dimension load is `Completed successfully` with errors 0 and warnings 0, `VERIFY STRUCTURE (...): OK` and `VERIFY PROPERTIES (...): OK` (each dimension's type as planned, its default elements, Month's TimeEditorConf, and the number formats read back from the style cube). If a reviewer was started and has not answered, it is ignored from here on (name it in the final report). Then go to R6. A load still Queued or Running, a failure, `MISMATCH` or `NOT RUN` is a row of the decision table (reference).
 
 ### R6: cubes, data and verification (one message, in this order)
+
+In a Jedox Experience, the first call of R6 is the *generic* *Loading your data* line, and the *Step 4 of 4* line goes out right before the step 4 reads (`references/experience-voice.md`, word for word).
 
 If Approve was `Build only`, first send one AskUserQuestion: "Load <cells> cells into <cube> now?" with `Load` / `Not now`.
 

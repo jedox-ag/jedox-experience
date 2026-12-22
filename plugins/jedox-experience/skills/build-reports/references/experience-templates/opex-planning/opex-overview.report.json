@@ -1,0 +1,200 @@
+{
+ "database": "@DB",
+ "cube": "Cost Center",
+ "title": "OPEX Overview",
+ "crumb": "OPEX · Period review",
+ "brief": {
+  "decision": "The CFO checks each period whether operating costs are within budget, and which cost centre and kind of cost is overspending.",
+  "build_style": "native",
+  "page_type": "monitor",
+  "pattern": "exec-glance",
+  "pattern_reason": "The CFO reads the page in seconds: spend by month beside the period at a glance, the bridge of which group pushes costs over or under budget beside the split by group, then every cost centre with its variance.",
+  "visual_kit": "off",
+  "questions": [
+   {
+    "id": "Q1",
+    "text": "Are total, personnel, admin and energy costs on budget this period?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "column"
+    ]
+   },
+   {
+    "id": "Q2",
+    "text": "How do costs move month by month against Budget?",
+    "asks": "How is it moving over time?",
+    "charts": [
+     "column"
+    ]
+   },
+   {
+    "id": "Q3",
+    "text": "How is the spend split across the cost-centre groups?",
+    "asks": "What is it made of?",
+    "charts": [
+     "doughnut"
+    ]
+   },
+   {
+    "id": "Q5",
+    "text": "Which cost centres are over or under budget?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "bar"
+    ]
+   },
+   {
+    "id": "Q6",
+    "text": "Which cost-centre group pushes costs over or under budget?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "waterfall"
+    ]
+   }
+  ],
+  "semantics": {
+   "*": "sum"
+  }
+ },
+ "filters": [
+  {
+   "role": "time",
+   "var": "varPeriod",
+   "default": "2026-Q3"
+  },
+  {
+   "role": "version",
+   "var": "varVersion",
+   "default": "Actual"
+  },
+  {
+   "role": "comparison",
+   "var": "varComparison",
+   "default": "Budget",
+   "prior_year": []
+  }
+ ],
+ "fixed": {
+  "Cost Center_measure": "Input",
+  "Cost Center": "@CC_ROOT"
+ },
+ "rows": [
+  {
+   "layout": "wide+narrow",
+   "heading": "Cost Trend",
+   "subtitle": true,
+   "panels": [
+    {
+     "title": "OPEX by Month",
+     "q": "Q2",
+     "type": "column",
+     "measure": "@CT_ROOT",
+     "x": "months",
+     "series": [
+      "version",
+      "comparison"
+     ],
+     "height": 334
+    },
+    {
+     "title": "Period at a Glance",
+     "q": "Q1",
+     "type": "kpi_stack",
+     "kpis": [
+      {
+       "title": "Total OPEX",
+       "measure": "@CT_ROOT",
+       "cost": true,
+       "q": "Q1"
+      },
+      {
+       "title": "Personnel",
+       "measure": "@CT_PERS",
+       "cost": true,
+       "q": "Q1"
+      },
+      {
+       "title": "Admin",
+       "measure": "@CT_ADMIN",
+       "cost": true,
+       "q": "Q1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "wide+narrow",
+   "heading": "Where the Money Goes",
+   "subtitle": true,
+   "panels": [
+    {
+     "title": "Budget to Actual by Cost-Centre Group",
+     "q": "Q6",
+     "type": "waterfall",
+     "variance": {
+      "measure": "@CT_ROOT",
+      "by": {
+       "dim": "Cost Center",
+       "elements": [
+        "@CC_GROUPS"
+       ]
+      }
+     },
+     "cost": true,
+     "residual": false,
+     "bridge": "stacked",
+     "zoom": true,
+     "height": 330
+    },
+    {
+     "title": "OPEX by Cost-Centre Group",
+     "q": "Q3",
+     "type": "doughnut",
+     "measure": "@CT_ROOT",
+     "x": {
+      "dim": "Cost Center",
+      "elements": [
+       "@CC_GROUPS"
+      ]
+     },
+     "series": [
+      "version"
+     ],
+     "height": 330
+    }
+   ]
+  },
+  {
+   "layout": "1-up",
+   "heading": "Overspend",
+   "subtitle": true,
+   "panels": [
+    {
+     "title": "Over and Under Budget by Cost Centre",
+     "q": "Q5",
+     "type": "table",
+     "rows": {
+      "dim": "Cost Center",
+      "root": "@CC_ROOT",
+      "level": 2
+     },
+     "columns": "versions",
+     "variance": true,
+     "measure": "@CT_ROOT",
+     "cost": true
+    }
+   ]
+  }
+ ],
+ "width": 1288,
+ "_template": {
+  "model": "OPEX Planning (OPEX_<Company>)",
+  "report": "OPEX Overview",
+  "shows": "OPEX Overview (1288 wide, all native, for the CFO): OPEX by month (Actual against Budget) beside a Period at a Glance stack (Total OPEX, Personnel, Admin) · a zoomed Budget-to-Actual bridge by cost-centre group beside OPEX by cost-centre group (doughnut) · every cost centre (tree opened at the groups) with Actual, Budget, Var. and Var. % - opens on Actual against Budget of the same period, the last full quarter with Actual",
+  "needs": "nothing beyond the build-model OPEX load; the version opens on Actual (user decision 2026-12-16 for OPEX: the big number is the spend) - check-all needs the accept line in _template.accept",
+  "accept": "ComboBox cmb_varVersion opens on Actual|user 2026-12-16 chose Actual vs Budget for OPEX: the big number is the real spend, red = overspend",
+  "approved": "2026-12-16, locked by the user on OPEXPlanning_ChurchillChina (import screenshots of earlier rounds; the centred filter bar of this round is not import-proven yet)",
+  "fill": "python3 -I scripts/experience_template.py fill <this> WORK/raw.json report.json --profile WORK/profile.json"
+ }
+}

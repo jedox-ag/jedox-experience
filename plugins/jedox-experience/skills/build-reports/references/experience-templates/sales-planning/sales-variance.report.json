@@ -1,0 +1,231 @@
+{
+ "database": "@DB",
+ "cube": "Sales Planning",
+ "title": "Sales Variance Analysis",
+ "crumb": "Sales · Variance",
+ "width": 1288,
+ "brief": {
+  "decision": "The sales director finds where the revenue gap to the comparison comes from: which product line opens or closes it, in which months it builds up, and whether volume or price drives it for each product.",
+  "build_style": "native",
+  "page_type": "report",
+  "pattern": "variance-investigate",
+  "pattern_reason": "A sales lead looks for the cause of a gap: the revenue bridge by product line and the months first, then every product with volume, price and revenue against the comparison.",
+  "visual_kit": "off",
+  "questions": [
+   {
+    "id": "Q1",
+    "text": "How big is the gap on revenue, volume and price?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "waterfall"
+    ]
+   },
+   {
+    "id": "Q2",
+    "text": "Which product lines open or close the revenue gap to the comparison?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "waterfall"
+    ]
+   },
+   {
+    "id": "Q3",
+    "text": "In which months did the gap build up?",
+    "asks": "How is it moving over time?",
+    "charts": [
+     "column_line"
+    ]
+   },
+   {
+    "id": "Q4",
+    "text": "Which product lines sell more or fewer tons than the comparison?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "bar"
+    ]
+   },
+   {
+    "id": "Q5",
+    "text": "Where does each product line sit on volume and price?",
+    "asks": "How are things spread, and how do they relate?",
+    "charts": [
+     "bubble"
+    ]
+   },
+   {
+    "id": "Q6",
+    "text": "For every product, is the gap volume or price?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "bar"
+    ]
+   }
+  ],
+  "semantics": {
+   "@PRICE": "ratio",
+   "*": "sum"
+  }
+ },
+ "filters": [
+  {
+   "role": "time",
+   "var": "varPeriod"
+  },
+  {
+   "role": "version",
+   "var": "varVersion"
+  },
+  {
+   "role": "comparison",
+   "var": "varComparison"
+  },
+  {
+   "dim": "Legal Entity",
+   "var": "varEntity",
+   "root": "@LE_ROOT"
+  }
+ ],
+ "rows": [
+  {
+   "layout": "wide+narrow",
+   "heading": "Where the Gap Comes From",
+   "subtitle": true,
+   "panels": [
+    {
+     "title": "{@REVENUE} Bridge by Product Line",
+     "q": "Q2",
+     "type": "waterfall",
+     "variance": {
+      "measure": "@REVENUE",
+      "by": {
+       "dim": "Product",
+       "elements": [
+        "@PROD_LINES"
+       ]
+      }
+     },
+     "labels": {
+      "@PROD_LINE_SHORT": true
+     },
+     "height": 330,
+     "residual": false,
+     "bridge": "stacked",
+     "zoom": true
+    },
+    {
+     "title": "Gap at a Glance",
+     "q": "Q1",
+     "type": "kpi_stack",
+     "kpis": [
+      {
+       "title": "@REVENUE",
+       "measure": "@REVENUE",
+       "q": "Q1"
+      },
+      {
+       "title": "@VOLUME",
+       "measure": "@VOLUME",
+       "q": "Q1"
+      },
+      {
+       "title": "@PRICE",
+       "measure": "@PRICE",
+       "q": "Q1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "3-up",
+   "heading": "Volume or Price",
+   "panels": [
+    {
+     "title": "{@REVENUE} and Price by Month",
+     "q": "Q3",
+     "type": "column_line",
+     "measure": "@REVENUE",
+     "x": "months",
+     "series": [
+      "version",
+      "comparison"
+     ],
+     "height": 300,
+     "line": "@PRICE"
+    },
+    {
+     "title": "{@VOLUME} by Product Line",
+     "q": "Q4",
+     "type": "bar",
+     "measure": "@VOLUME",
+     "x": {
+      "dim": "Product",
+      "elements": [
+       "@PROD_LINES"
+      ]
+     },
+     "series": [
+      "version",
+      "comparison"
+     ],
+     "labels": {
+      "@PROD_LINE_SHORT": true
+     },
+     "height": 300
+    },
+    {
+     "title": "Volume and Price by Product Line",
+     "q": "Q5",
+     "type": "bubble",
+     "measures": [
+      "@VOLUME",
+      "@PRICE",
+      "@REVENUE"
+     ],
+     "by": {
+      "dim": "Product",
+      "elements": [
+       "@PROD_LINES"
+      ]
+     },
+     "average": true,
+     "labels": {
+      "@PROD_LINE_SHORT": true
+     },
+     "height": 300
+    }
+   ]
+  },
+  {
+   "layout": "1-up",
+   "heading": "Every Product",
+   "panels": [
+    {
+     "title": "Products: Volume, Price and Revenue",
+     "q": "Q6",
+     "type": "table",
+     "columns": "measures",
+     "measures": [
+      "@VOLUME",
+      "@PRICE",
+      "@REVENUE"
+     ],
+     "rows": {
+      "dim": "Product",
+      "root": "@PROD_TOP",
+      "level": 3
+     }
+    }
+   ]
+  }
+ ],
+ "chart_look": "clean",
+ "_template": {
+  "model": "Sales Planning (Sales_<Company>)",
+  "report": "Sales Variance Analysis",
+  "shows": "Sales Variance Analysis (1288 wide, all native, no new rule): a zoomed Net Sales bridge from the comparison to the version by product line (values in the labels) beside a Gap at a Glance stack (revenue, volume, price) · revenue and price by month, volume by product line against the comparison, a volume x price bubble by product line · every product (group > line open, products collapsed) with volume, price and revenue against the comparison and Var. %",
+  "needs": "the price rule on the cube (build-model writes it)",
+  "approved": "2026-12-16, built and checked on SalesPlanning_8c88743eCemexUSA, locked on the user's word (all native, zoomed bridge)",
+  "fill": "python3 -I scripts/experience_template.py fill <this> WORK/raw.json report.json --profile WORK/profile.json"
+ }
+}

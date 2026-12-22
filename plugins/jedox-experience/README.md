@@ -8,7 +8,7 @@ Installed, the skills are named `jedox-experience:<name>`.
 
 | Skill | What it does |
 |---|---|
-| `build-model` | An Excel or CSV file becomes a Jedox model: database, typed dimensions, a Time-type Month, cubes, Integrator ETL, the data load, rules and a live check that every number matches the file. When the model is ready it offers reports. A Sales Planning, P&L Planning or OPEX Planning file from the Experience is recognised by its structure and built straight away, with its names read from the file. |
+| `build-model` | An Excel or CSV file becomes a Jedox model: database, typed dimensions, a Time-type Month, cubes, Integrator ETL, the data load, rules and a live check that every number matches the file. When the model is ready it offers reports. A Sales Planning, P&L Planning or OPEX Planning file from the Experience is recognised by its structure and built straight away, with its names read from the file. "Start my Jedox MCP Experience" starts without a file: welcome, Jedox check, three use-case cards, then the file. |
 | `build-reports` | Native Jedox canvas reports: dashboards, reports and planning templates. What a screen shows is designed from the business question first (the report-intelligence guide inside the skill); the layout sits on one fixed grid; the user approves a mockup before the build; every number is read live and the report is checked before hand-over. A hybrid chart is used only for a visual native Jedox cannot draw. Ready report templates for the Experience models go in `references/experience-templates/`. |
 | `mcp-tools-guide` | Which Jedox MCP tool answers which question, and where its limits are. |
 
@@ -34,18 +34,3 @@ Put this folder in a git repo next to `.claude-plugin/marketplace.json` at the r
 ```
 
 Every release bumps `version` in `.claude-plugin/plugin.json`; without it, hosts keep the installed copy.
-
-## Installation
-
-In Claude Code 2.1.275 or later, run:
-
-```
-/plugin install jedox-experience --marketplace jedox-ag/jedox-experience
-```
-
-On older versions, add the marketplace first, then install:
-
-```
-/plugin marketplace add jedox-ag/jedox-experience
-/plugin install jedox-experience@Jedox
-```

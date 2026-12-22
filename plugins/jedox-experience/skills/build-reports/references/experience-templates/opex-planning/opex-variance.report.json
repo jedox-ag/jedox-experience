@@ -1,0 +1,172 @@
+{
+ "database": "@DB",
+ "cube": "Cost Center",
+ "title": "OPEX Variance Analysis",
+ "crumb": "OPEX · Variance review",
+ "width": 1288,
+ "subtitle": true,
+ "chart_look": "clean",
+ "brief": {
+  "decision": "A controller explains each period where the gap between actual spend and Budget comes from - which cost centre and which kind of cost - and decides which cost centre owners to follow up with.",
+  "build_style": "native+widgets",
+  "page_type": "report",
+  "pattern": "user",
+  "pattern_reason": "Variance first: every cost centre by cost group with the gap to Budget in green or red (overspends solid red) and each cost centre's gap by month, then how much of its Budget each cost group has used beside the gap at a glance, then every cost centre with personnel, admin and total against Budget.",
+  "visual_kit": "off",
+  "questions": [
+   {
+    "id": "Q1",
+    "text": "Which cost centre and which kind of cost explain the gap between Budget and actual spend - and where is money overspent?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "ibcs_variance"
+    ]
+   },
+   {
+    "id": "Q2",
+    "text": "Which kinds of cost moved most against Budget?",
+    "asks": "What matters most?",
+    "charts": [
+     "dumbbell"
+    ]
+   },
+   {
+    "id": "Q3",
+    "text": "How big is the gap in total, personnel and admin?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "column"
+    ]
+   },
+   {
+    "id": "Q4",
+    "text": "For every cost centre, is the gap in personnel or in admin costs?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "bar"
+    ]
+   }
+  ],
+  "semantics": {
+   "*": "sum"
+  },
+  "user_layout": "user 2026-12-16 (locked): row 1 a rich chart of the gap by cost centre and cost group with a gap-by-month trend per cost centre, row 2 the budget used by cost group beside Gap at a Glance (native KPI cards), row 3 every cost centre with Personnel, Admin and Total OPEX against Budget (opened at the groups)"
+ },
+ "filters": [
+  {
+   "role": "time",
+   "var": "varPeriod",
+   "default": "2026-Q3"
+  },
+  {
+   "role": "version",
+   "var": "varVersion",
+   "default": "Actual"
+  },
+  {
+   "role": "comparison",
+   "var": "varComparison",
+   "default": "Budget",
+   "prior_year": []
+  }
+ ],
+ "fixed": {
+  "Cost Center_measure": "Input",
+  "Cost Center": "@CC_ROOT"
+ },
+ "rows": [
+  {
+   "layout": "1-up",
+   "heading": "Where the Gap Comes From",
+   "subtitle": true,
+   "panels": [
+    {
+     "title": "OPEX Gap by Cost Centre and Cost Group",
+     "q": "Q1",
+     "type": "custom",
+     "html": "gapgrid.html",
+     "height": 480,
+     "_feed": "gapgrid"
+    }
+   ]
+  },
+  {
+   "layout": "wide+narrow",
+   "heading": "Which Costs Moved",
+   "subtitle": true,
+   "panels": [
+    {
+     "title": "Budget Used by Cost Group",
+     "q": "Q2",
+     "type": "custom",
+     "html": "budgetuse.html",
+     "height": 390,
+     "_feed": "budgetuse"
+    },
+    {
+     "title": "Gap at a Glance",
+     "q": "Q3",
+     "type": "kpi_stack",
+     "kpis": [
+      {
+       "title": "Total OPEX",
+       "measure": "@CT_ROOT",
+       "cost": true,
+       "q": "Q3"
+      },
+      {
+       "title": "Personnel",
+       "measure": "@CT_PERS",
+       "cost": true,
+       "q": "Q3"
+      },
+      {
+       "title": "Admin",
+       "measure": "@CT_ADMIN",
+       "cost": true,
+       "q": "Q3"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "1-up",
+   "heading": "Every Cost Centre",
+   "subtitle": true,
+   "panels": [
+    {
+     "title": "Personnel and Admin by Cost Centre against Budget",
+     "q": "Q4",
+     "type": "table",
+     "rows": {
+      "dim": "Cost Center",
+      "root": "@CC_ROOT",
+      "level": 2
+     },
+     "columns": "measures",
+     "measures": [
+      "@CT_PERS",
+      "@CT_ADMIN",
+      "@CT_ROOT"
+     ],
+     "labels": {
+      "@CT_PERS": "Personnel",
+      "@CT_ADMIN": "Admin",
+      "@CT_ROOT": "Total OPEX"
+     },
+     "cost": true
+    }
+   ]
+  }
+ ],
+ "_template": {
+  "model": "OPEX Planning (OPEX_<Company>)",
+  "report": "OPEX Variance Analysis",
+  "shows": "OPEX Variance Analysis (1288 wide, for controllers): a grid of every cost centre (under its group) by cost subgroup, each cell the gap to Budget in green or red (overspends solid red), with each cost centre's gap total and its gap by month of the year · the budget used by each cost subgroup (Actual as % of Budget, zoomed, 100 % line) beside a Gap at a Glance stack of native KPI cards (Total OPEX, Personnel, Admin) · every cost centre (tree opened at the groups) with Personnel, Admin and Total OPEX in Actual, Budget and Var. %. Opens on Actual against Budget of the same period, the last full quarter with Actual",
+  "needs": "raw.json \"roles\": {\"Cost Center\": {\"measure\": \"Cost Type\", \"version\": \"Version\"}} for the profile; two of the template's own charts (gapgrid.html, budgetuse.html next to this file - the fill copies them next to report.json; build_style native+widgets: wss_check_all.py --native); the grid's monthly trend is pinned to the months of the time default's year (yyyy-MM naming) and labelled 'in <year>'; at most 600 feed items (about 20 cost centres); check-all needs the accept line",
+  "accept": "ComboBox cmb_varVersion opens on Actual|user 2026-12-16 chose Actual vs Budget for OPEX: the big number is the real spend, red = overspend",
+  "approved": "2026-12-16, locked by the user on OPEXPlanning_ChurchillChina after 5 rounds (rows 1-3 import screenshots seen; the round-5 budget-used chart and the closed table were locked before their import screenshot)",
+  "fill": "python3 -I scripts/experience_template.py fill <this> WORK/raw.json report.json --profile WORK/profile.json"
+ }
+}

@@ -1,0 +1,178 @@
+{
+ "database": "@DB",
+ "cube": "Cost Center",
+ "title": "Cost Center Statement",
+ "crumb": "OPEX · Cost centre review",
+ "width": 1288,
+ "brief": {
+  "decision": "A cost centre owner checks each period whether their cost centre is within budget, and which kind of cost drives any gap.",
+  "build_style": "native+widgets",
+  "page_type": "monitor",
+  "pattern": "exec-glance",
+  "pattern_reason": "The owner picks their cost centre: one large monthly chart of spend against Budget, then the cost groups beside the period at a glance, then the full statement with every variance in green or red.",
+  "visual_kit": "off",
+  "questions": [
+   {
+    "id": "Q1",
+    "text": "Is my cost centre on budget this period - in total, personnel and admin?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "column"
+    ]
+   },
+   {
+    "id": "Q2",
+    "text": "How does my spend move month by month against Budget?",
+    "asks": "How is it moving over time?",
+    "charts": [
+     "column"
+    ]
+   },
+   {
+    "id": "Q5",
+    "text": "Which cost groups of my cost centre run over or under budget, and by how much?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "ibcs_variance"
+    ]
+   },
+   {
+    "id": "Q4",
+    "text": "Which cost types are over or under budget?",
+    "asks": "How does it compare with the comparison?",
+    "charts": [
+     "bar"
+    ]
+   }
+  ],
+  "semantics": {
+   "*": "sum",
+   "@CT_ALL": "sum"
+  }
+ },
+ "filters": [
+  {
+   "role": "time",
+   "var": "varPeriod",
+   "default": "2026-Q3"
+  },
+  {
+   "role": "version",
+   "var": "varVersion",
+   "default": "Actual"
+  },
+  {
+   "role": "comparison",
+   "var": "varComparison",
+   "default": "Budget",
+   "prior_year": []
+  },
+  {
+   "dim": "Cost Center",
+   "var": "varCostCenter",
+   "root": "@CC_ROOT",
+   "default": "@CC_FIRST"
+  }
+ ],
+ "fixed": {
+  "Cost Center_measure": "Input"
+ },
+ "rows": [
+  {
+   "layout": "hero",
+   "heading": "Cost Trend",
+   "subtitle": true,
+   "panels": [
+    {
+     "title": "OPEX by Month",
+     "q": "Q2",
+     "type": "column",
+     "measure": "@CT_ROOT",
+     "x": "months",
+     "series": [
+      "version",
+      "comparison"
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "wide+narrow",
+   "heading": "Where the Money Goes",
+   "subtitle": true,
+   "panels": [
+    {
+     "title": "Cost Groups against Budget",
+     "q": "Q5",
+     "type": "ibcs_variance",
+     "by": {
+      "dim": "Cost Type",
+      "elements": [
+       "@CT_SUBGROUPS"
+      ]
+     },
+     "cost": true,
+     "height": 330,
+     "unit": "K"
+    },
+    {
+     "title": "Period at a Glance",
+     "q": "Q1",
+     "type": "kpi_stack",
+     "kpis": [
+      {
+       "title": "Total OPEX",
+       "measure": "@CT_ROOT",
+       "cost": true,
+       "q": "Q1"
+      },
+      {
+       "title": "Personnel",
+       "measure": "@CT_PERS",
+       "cost": true,
+       "q": "Q1"
+      },
+      {
+       "title": "Admin",
+       "measure": "@CT_ADMIN",
+       "cost": true,
+       "q": "Q1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "layout": "1-up",
+   "heading": "Cost Statement",
+   "subtitle": true,
+   "panels": [
+    {
+     "title": "Cost Types against Budget",
+     "q": "Q4",
+     "type": "table",
+     "rows": {
+      "dim": "Cost Type",
+      "root": "@CT_ROOT",
+      "level": 3
+     },
+     "columns": "versions",
+     "variance": true,
+     "cost": true,
+     "guide": "Green = under budget, red = over. Open a line with its arrow."
+    }
+   ]
+  }
+ ],
+ "subtitle": true,
+ "chart_look": "clean",
+ "_template": {
+  "model": "OPEX Planning (OPEX_<Company>)",
+  "report": "Cost Center Statement",
+  "shows": "Cost Center Statement (1288 wide, for cost centre owners): pick one cost centre - OPEX by month (Actual against Budget, full width) · a variance chart of the cost subgroups against Budget (green under, red over, the gap in K) beside a Period at a Glance stack (Total OPEX, Personnel, Admin) · the cost-type statement (tree opened at the subgroups) with Actual, Budget, Var. and Var. %. Opens on Actual against Budget of the same period, the last full quarter with Actual, on the first cost centre",
+  "needs": "raw.json \"roles\": {\"Cost Center\": {\"measure\": \"Cost Type\", \"version\": \"Version\"}} for the profile; the variance chart is a certified display-only chart widget (build_style native+widgets: wss_check_all.py --native); check-all needs the accept line in _template.accept",
+  "accept": "ComboBox cmb_varVersion opens on Actual|user 2026-12-16 chose Actual vs Budget for OPEX: the big number is the real spend, red = overspend",
+  "approved": "2026-12-16, locked by the user on OPEXPlanning_ChurchillChina (after 5 design rounds; not import-proven yet - the variance chart's K unit is new)",
+  "fill": "python3 -I scripts/experience_template.py fill <this> WORK/raw.json report.json --profile WORK/profile.json"
+ }
+}

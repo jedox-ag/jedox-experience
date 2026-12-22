@@ -187,7 +187,7 @@
   }
  ],
  "_template": {
-  "model": "P&L Planning (PnLPlanning_<Company>)",
+  "model": "P&L Planning (PnL_<Company>)",
   "report": "P&L Overview",
   "shows": "P&L Overview: 4 KPI cards, Revenue by Month, Revenue by Business Line, Revenue-to-Profit bridge, EBITDA by Legal Entity",
   "approved": "2026-12-14, imported and confirmed on PnLPlanning_CemexUSA",

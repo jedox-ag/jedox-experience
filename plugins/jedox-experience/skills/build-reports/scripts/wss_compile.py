@@ -4331,7 +4331,7 @@ def st_measures(m, p, tag, lbl, ds, fmts, copy, post, bindings, CMP_T, CMP_TAG, 
     if cmp_on:   # Var. %: one rule per cell state, the measure's own sign (a cost is good going down)
         for mm in meas:
             cP, cV, cC = col(colv[('pct', mm)]), col(colv[('version', mm)]), col(colv[('comparison', mm)])
-            sg = line_sign(m, {}, m.mdim, vm_(mm), None)
+            sg = line_sign(m, p, m.mdim, vm_(mm), None)   # 12-16: the panel's "cost" flag counts (a cost model with +1 weights showed under-budget red)
             rng_v = '%s%d:%s%d' % (cP, first, cP, last)
             empty = 'AND($%s%d=0,$%s%d=0)' % (cV, first, cC, first)
             flat = 'ABS($%s%d-$%s%d)<=0.0005*ABS($%s%d)' % (cV, first, cC, first, cC, first)
@@ -4698,6 +4698,13 @@ def comparison_default_check(m, spec, given):
 
 
 def compile_report(spec, prof, out, check_only=False):
+    # 2026-12-16 (user rule, repeated): a read-only TREE table never opens fully expanded - without its own "level" it opens
+    # at the root and its first level below (the groups), the lines collapsed under them; the spec's "level" still wins
+    for r_ in spec.get('rows') or []:
+        for p_ in (r_.get('panels') or []) if isinstance(r_, dict) else []:
+            rw_ = p_.get('rows') if isinstance(p_, dict) and p_.get('type') == 'table' else None
+            if isinstance(rw_, dict) and rw_.get('root') and 'level' not in rw_ and 'nest' not in rw_ and not p_.get('collapsed'):
+                rw_['level'] = 2
     if isinstance(spec.get('brief'), dict) and 'visual_kit' in spec['brief']: KT().apply(spec, prof)   # 3.0.0 visual kit (opt-in, FIRST: it adds the light keys the modules below read)
     MOCK.clear(); EXTRA_DXFS.clear(); NX_USED[0] = nx_used(spec)
     tk_err_ = TK().collapsed_expand(spec) if any(isinstance(p_, dict) and 'collapsed' in p_ for r_ in spec.get('rows') or []

@@ -161,7 +161,7 @@ def custom_check(m, p, what, f_by_role):
       {"tag", "text": "..."}                         a plain text (no formula); {"tag", "caption": {"dim", "element"}} a Name.
     Refused: a missing file, HTML that fails html_check.py --widget (fonts, colours, external code ...), no __exec, a
     certified widget's HTML (use its panel type), no measure read (a widget shows cube data), unknown keys, a bad tag,
-    a feed of more than 150 rows, and - for a widget on the template parser (parseParams) - a feed of which it reads no tag."""
+    a feed of more than 600 rows (150 until 2026-12-16; the OPEX Variance grid reads 533), and - for a widget on the template parser (parseParams) - a feed of which it reads no tag."""
     bad = sorted(k for k in p if k not in CUSTOM_KEYS and not k.startswith('_'))
     if bad: m.err.append('%s: a "custom" panel takes "html", "feed", "title", "q", "height" - not %s' % (what, ', '.join('"%s"' % k for k in bad))); return
     if not isinstance(p.get('html'), str) or not p['html'].strip():
@@ -179,8 +179,8 @@ def custom_check(m, p, what, f_by_role):
     if errs or 'RESULT' not in r.stdout:
         m.err.append('%s: "html" fails the widget check (html_check.py --widget): %s' % (what, '; '.join(errs[:3]) or (r.stderr.strip()[-200:] or 'no result'))); return
     fd = p.get('feed')
-    if not isinstance(fd, list) or not 1 <= len(fd) <= 150 or not all(isinstance(f_, dict) for f_ in fd):
-        m.err.append('%s: "feed" lists 1 to 150 items {"tag", and one of %s}' % (what, ' / '.join('"%s"' % k for k in FEED_KINDS))); return
+    if not isinstance(fd, list) or not 1 <= len(fd) <= 600 or not all(isinstance(f_, dict) for f_ in fd):
+        m.err.append('%s: "feed" lists 1 to 600 items {"tag", and one of %s}' % (what, ' / '.join('"%s"' % k for k in FEED_KINDS))); return
     reads = 0
     for i, f_ in enumerate(fd):
         w_ = '%s feed item %d' % (what, i + 1)
@@ -801,7 +801,7 @@ G1_KEYS = {'bullet': {'measure', 'target', 'by', 'bands', 'cost', 'labels'},
            'kpi_tiles': {'measures', 'cost', 'spark'},
            'pareto': {'measure', 'by', 'labels'},
            'funnel': {'measure', 'stages', 'labels'},
-           'ibcs_variance': {'measure', 'by', 'cost', 'labels'},
+           'ibcs_variance': {'measure', 'by', 'cost', 'labels', 'unit'},
            # 3.0.0 Round I (opt-in): the dumbbell, the ranked list with base values, the donut + legend table, the insight panel
            'dumbbell': {'measure', 'by', 'cost', 'labels'}, 'ranked': {'measure', 'by', 'cost', 'labels'},
            'donut': {'measure', 'by', 'cost', 'labels'}, 'insight': {'measure', 'by', 'cost', 'labels'}}
@@ -1097,6 +1097,7 @@ def g1_feed(m, p, VER_TAG, CMP_T, CMP_TAG):
     def rd(ov): return '=' + C.read(m, ov)
     def rc(ov): return '=' + C.read(m, dict(ov, **dict({m.vdim: cv_}, **({m.tdim: CMP_T} if CMP_T else {}))))
     def unit(ms, per='period'):
+        if p.get('unit') in ('', 'K', 'M'): return p['unit']   # opt-in: the unit a filtered slice needs (one cost centre in K under M totals)
         f_ = C.number_format(m, ms, per)
         return '%' if f_ == '0.0%' else 'M' if 'M"' in f_ else 'K' if 'K"' in f_ else ''
     lb = p.get('labels') or {}
