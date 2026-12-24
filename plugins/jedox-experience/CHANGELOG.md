@@ -1,5 +1,12 @@
 # Change history - Jedox Experience
 
+## Local sample file when the customisation tool is missing (2026-12-23)
+
+- S5 (`start-flow.md`): when `customise_experience_workbook` is not available and Jedox is still connected, the
+  company is taken from `get_trial` or asked once, then the plugin skill `jedox-model-customisation` builds the
+  same sample file from the bundled templates and scripts. The attach line stays as the fallback.
+- The plugin now ships `jedox-model-customisation` with the Sales, P&L and OPEX templates.
+
 ## Plugin description restored, under 500 characters (2026-12-22)
 
 - `plugin.json` description again names the three skills and the report-checker agent, in 499 characters.

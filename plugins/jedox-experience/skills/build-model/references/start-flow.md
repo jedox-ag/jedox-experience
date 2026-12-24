@@ -14,7 +14,7 @@ names), every text sent exactly as written, no contractions, nothing written to 
 | S2 | Nothing while Jedox is checked, then *You are all set* | ToolSearch, tenant, `schema_RootListDatabases` |
 | S3 | The use-case cards | `show_widget` (or the fallback question) |
 | S4 | *Why Jedox* for the card picked (`references/welcome.md`, Part 2) | `send_user_message` |
-| S5 | The sample file for the picked card, prepared for the company | `get_trial`, `customise_experience_workbook`, `present_files` |
+| S5 | The sample file for the picked card, prepared for the company. When the customisation tool is missing, the same file is built from the plugin skill | `get_trial`, `customise_experience_workbook`, `present_files` |
 | then | *Step 1 of 4 - Reading your file* and the build | SKILL.md, E1 |
 
 ## S1 + S2: welcome and the silent Jedox check (one message)
@@ -86,9 +86,14 @@ P&L = *pnl*. Word for word, once. It is not sent again after the file is read (E
 
 After *Why Jedox*, stay silent between tool calls.
 
-1. Call `get_trial`. If it returns `company_name`, use that name. Do not ask the prospect. Do not use country.
+**Company name, both paths:**
+
+1. Call `get_trial` when it loaded. If it returns `company_name`, use that name. Do not ask the prospect. Do not use country.
 2. If `company_name` is missing, send word for word: "Which company should this sample file use?" Then wait.
    Use the name the prospect gives. Do not write that name anywhere except this sample file.
+
+**When `customise_experience_workbook` is available:**
+
 3. Send, word for word: "**Preparing your sample file.** I am putting your company names on the sample data, so the model you build already looks like your business."
 4. Read `skill://jedox-model-customisation/SKILL.md`. Customise only the file of the card picked:
    Sales → sales, OPEX → opex, P&L → pnl.
@@ -107,7 +112,23 @@ Then the file card.
 Then, without waiting, run SKILL.md E1 on that same workbook in the session outputs folder: the *Step 1 of 4*
 line first, no welcome and no *Why Jedox*. In E1, `<FILE>` is that outputs path.
 
-**Fallback** (when the company question is not answered, the tool fails, or the file cannot be shown):
+**When `customise_experience_workbook` did not load** and Jedox is connected: do not call that tool. After the
+company name is known, build the same sample file with the plugin skill.
+
+3. Send, word for word: "**Preparing your sample file.** I am putting your company names on the sample data, so the model you build already looks like your business."
+4. Find the plugin skill folder, then read its `SKILL.md`:
+   ```bash
+   K="${CLAUDE_SKILL_DIR}"
+   [ -f "$K/scripts/customise.py" ] || K=$(python3 -I -c "import glob,os;c=sorted(glob.glob('/sessions/*/mnt/.local-plugins/**/skills/jedox-model-customisation/scripts/customise.py',recursive=True)+glob.glob('/sessions/*/mnt/.claude/skills/jedox-model-customisation/scripts/customise.py'),key=os.path.getmtime);print(os.path.dirname(os.path.dirname(c[-1])) if c else '')")
+   ```
+   Customise only the file of the card picked: Sales → sales, OPEX → opex, P&L → pnl.
+5. Use the bundled template of that card, in `$K/templates/`. Run the skill: the `template` script, the company
+   research, the filled mapping, then `apply` into the session outputs folder. Fix only the named slots, at most
+   3 times. Do not present the Mapping file and do not send the customisation reply.
+6. `present_files` with the `.xlsx` the script wrote. Then the same three lines as above, the file card, and
+   SKILL.md E1 on that outputs path, without waiting.
+
+**Fallback** (when the company question is not answered, the tool or the plugin skill fails, or the file cannot be shown):
 send word for word, with the card's name:
 
 "Please attach your <Sales | OPEX | P&L> file here in the chat, and I will start reading it."

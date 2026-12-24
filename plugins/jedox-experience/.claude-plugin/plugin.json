@@ -1,7 +1,7 @@
 {
   "name": "jedox-experience",
   "displayName": "Jedox Experience",
-  "version": "1.0.3",
+  "version": "1.0.6",
   "description": "Jedox Experience: build a Jedox model from an Excel file and native Jedox canvas reports on it, through the Jedox MCP connector. Three skills: build-model (Excel or CSV to a reconciled model: dimensions, cubes, Integrator ETL, load, rules, live check), build-reports (dashboards, reports and planning templates, mockup first, numbers checked live) and mcp-tools-guide (which Jedox MCP tool answers which question). A report-checker agent checks a finished report when automatic checks cannot decide.",
   "author": {
     "name": "Shahrear Haider"
