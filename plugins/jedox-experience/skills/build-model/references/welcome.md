@@ -1,7 +1,7 @@
 # The welcome: the first thing the prospect sees
 
 Sent **once per conversation**, in two parts, so nobody waits in silence and the *Why Jedox* text still fits the file
-(rewritten 2026-12-19; made file-specific with the user the same day; the technology list added 2026-12-19 in place of the five short bullets).
+(rewritten 2026-12-19; made file-specific with the user the same day; the technology list added 2026-12-19 in place of the five short bullets; shortened 2026-12-24 to three headings and seven lines, wording locked by the user).
 
 - **Started with "Start my Jedox MCP Experience"** (no file yet; user decision 2026-12-21): Part 1 goes out first,
   then the silent Jedox check and *You are all set*, then the use-case cards; Part 2 goes out right after the prospect
@@ -14,8 +14,10 @@ Sent **once per conversation**, in two parts, so nobody waits in silence and the
   `"match": false`: the *generic* variant.
 - Never mix two variants, never change the words, never repeat either part in the same conversation.
 
-Send both with `mcp__cowork__send_user_message` (load it with ToolSearch `select:mcp__cowork__send_user_message`
-in the same message if it is deferred). When the tool does not exist, write the text as plain text instead.
+Send both with `mcp__cowork__send_user_message`. When it is deferred, load it first with ToolSearch
+`select:mcp__cowork__send_user_message`, in a call of its own with no text, and wait for the result: a tool loaded in
+the same message cannot be called yet. If the send fails, send the same text once more. If it fails again, or the
+tool does not exist, write the text as plain text instead.
 
 ## Part 1
 
@@ -46,18 +48,23 @@ You stay in control throughout: nothing is written to Jedox until you say so.
 
 **Why Jedox**
 
-Most finance teams still plan and report in spreadsheets: one file per entity, totals rebuilt by hand, and days spent reconciling versions that never quite agree. Jedox replaces that with one model.
+Most finance teams still plan and report in spreadsheets: one file per entity, totals rebuilt by hand, and days spent reconciling versions that never quite agree. Jedox replaces that with one live model.
 
-Jedox runs on an **in-memory multidimensional engine** (a database made for business numbers, held in memory so answers come back instantly). That is why one model can run planning, reporting and analysis together.
+**One model, always up to date**
 
-- **Cubes, not grids.** Your numbers live in **cubes** (the one place where every number sits). Each number is stored once, where its **dimensions** (the ways you look at your numbers, such as cost centre, month or version) meet.
-- **Totals calculated live.** Every total and comparison is calculated the moment you ask. Change one number, and every report that uses it is up to date.
-- **Rules that work for you.** A **rule** (a calculation Jedox does for you, live, at every total) handles variances, margins and allocations once, for every level and every user.
-- **Planning built in.** Type a figure at any level, and Jedox spreads it down to the detail. Plans, forecasts and what-if scenarios sit beside your actuals.
-- **Every number traceable.** Drill from any total down to the single booking behind it.
-- **Security down to the cell.** Access rights decide who sees and who may change each cost centre, entity or version.
-- **Open and connected.** **Integrator** (Jedox's built-in data loader) brings in data from Excel, databases and business systems. Your team works in the browser or in Excel, on the same live numbers.
-- **AI on your own data.** AI-assisted planning builds forecasts from your own history, in the same model.
+- Every number is stored once, in a **cube** (one place for all your numbers).
+- Totals, variances and margins are calculated live. Change one number, and every report is up to date.
+
+**Plan and stay in control**
+
+- Type a figure at any level, and Jedox spreads it down to the detail.
+- Drill from any total down to the booking behind it.
+- Access rights decide who sees and who may change what.
+
+**Open and connected**
+
+- Load data from Excel, databases and business systems.
+- Work in the browser or in Excel, with AI forecasts built from your own history.
 
 *A quick note: this Experience runs in your own Claude account, so it uses some of your Claude plan.*
 
@@ -69,18 +76,23 @@ Jedox runs on an **in-memory multidimensional engine** (a database made for busi
 
 **Why Jedox**
 
-Most finance teams still build the P&L in spreadsheets: one file per entity, subtotals rebuilt by hand every month, and days spent reconciling Actual and Budget before anyone can talk about the result. Jedox replaces that with one model.
+Most finance teams still build the P&L in spreadsheets: one file per entity, subtotals rebuilt by hand every month, and days spent reconciling Actual and Budget. Jedox replaces that with one live model.
 
-Jedox runs on an **in-memory multidimensional engine** (a database made for business numbers, held in memory so answers come back instantly). That is why one model can run planning, reporting and analysis together.
+**One model, always up to date**
 
-- **Cubes, not grids.** Your numbers live in **cubes** (the one place where every number sits). Each number is stored once, where its **dimensions** (the ways you look at your numbers, such as cost centre, month or version) meet.
-- **Totals calculated live.** Every total and comparison is calculated the moment you ask. Change one number, and every report that uses it is up to date.
-- **Rules that work for you.** A **rule** (a calculation Jedox does for you, live, at every total) handles variances, margins and allocations once, for every level and every user.
-- **Planning built in.** Type a figure at any level, and Jedox spreads it down to the detail. Plans, forecasts and what-if scenarios sit beside your actuals.
-- **Every number traceable.** Drill from any total down to the single booking behind it.
-- **Security down to the cell.** Access rights decide who sees and who may change each cost centre, entity or version.
-- **Open and connected.** **Integrator** (Jedox's built-in data loader) brings in data from Excel, databases and business systems. Your team works in the browser or in Excel, on the same live numbers.
-- **AI on your own data.** AI-assisted planning builds forecasts from your own history, in the same model.
+- Every number is stored once, in a **cube** (one place for all your numbers).
+- Totals, variances and margins are calculated live. Change one number, and every report is up to date.
+
+**Plan and stay in control**
+
+- Type a figure at any level, and Jedox spreads it down to the detail.
+- Drill from any total down to the booking behind it.
+- Access rights decide who sees and who may change what.
+
+**Open and connected**
+
+- Load data from Excel, databases and business systems.
+- Work in the browser or in Excel, with AI forecasts built from your own history.
 
 *A quick note: this Experience runs in your own Claude account, so it uses some of your Claude plan.*
 
@@ -92,18 +104,23 @@ Jedox runs on an **in-memory multidimensional engine** (a database made for busi
 
 **Why Jedox**
 
-Most sales teams still plan in spreadsheets: one file per region or team, prices and volumes copied between tabs, and a forecast nobody can trace back to the customer. Jedox replaces that with one model.
+Most sales teams still plan in spreadsheets: one file per region or team, prices and volumes copied between tabs, and a forecast nobody can trace back to the customer. Jedox replaces that with one live model.
 
-Jedox runs on an **in-memory multidimensional engine** (a database made for business numbers, held in memory so answers come back instantly). That is why one model can run planning, reporting and analysis together.
+**One model, always up to date**
 
-- **Cubes, not grids.** Your numbers live in **cubes** (the one place where every number sits). Each number is stored once, where its **dimensions** (the ways you look at your numbers, such as cost centre, month or version) meet.
-- **Totals calculated live.** Every total and comparison is calculated the moment you ask. Change one number, and every report that uses it is up to date.
-- **Rules that work for you.** A **rule** (a calculation Jedox does for you, live, at every total) handles variances, margins and allocations once, for every level and every user.
-- **Planning built in.** Type a figure at any level, and Jedox spreads it down to the detail. Plans, forecasts and what-if scenarios sit beside your actuals.
-- **Every number traceable.** Drill from any total down to the single booking behind it.
-- **Security down to the cell.** Access rights decide who sees and who may change each cost centre, entity or version.
-- **Open and connected.** **Integrator** (Jedox's built-in data loader) brings in data from Excel, databases and business systems. Your team works in the browser or in Excel, on the same live numbers.
-- **AI on your own data.** AI-assisted planning builds forecasts from your own history, in the same model.
+- Every number is stored once, in a **cube** (one place for all your numbers).
+- Totals, variances and margins are calculated live. Change one number, and every report is up to date.
+
+**Plan and stay in control**
+
+- Type a figure at any level, and Jedox spreads it down to the detail.
+- Drill from any total down to the booking behind it.
+- Access rights decide who sees and who may change what.
+
+**Open and connected**
+
+- Load data from Excel, databases and business systems.
+- Work in the browser or in Excel, with AI forecasts built from your own history.
 
 *A quick note: this Experience runs in your own Claude account, so it uses some of your Claude plan.*
 
@@ -115,18 +132,23 @@ Jedox runs on an **in-memory multidimensional engine** (a database made for busi
 
 **Why Jedox**
 
-Most finance teams still manage operating costs in spreadsheets: one file per cost centre, budget and actuals pasted together by hand, and overspends found weeks after they happened. Jedox replaces that with one model.
+Most finance teams still manage operating costs in spreadsheets: one file per cost centre, budget and actuals pasted together by hand, and overspends found weeks after they happened. Jedox replaces that with one live model.
 
-Jedox runs on an **in-memory multidimensional engine** (a database made for business numbers, held in memory so answers come back instantly). That is why one model can run planning, reporting and analysis together.
+**One model, always up to date**
 
-- **Cubes, not grids.** Your numbers live in **cubes** (the one place where every number sits). Each number is stored once, where its **dimensions** (the ways you look at your numbers, such as cost centre, month or version) meet.
-- **Totals calculated live.** Every total and comparison is calculated the moment you ask. Change one number, and every report that uses it is up to date.
-- **Rules that work for you.** A **rule** (a calculation Jedox does for you, live, at every total) handles variances, margins and allocations once, for every level and every user.
-- **Planning built in.** Type a figure at any level, and Jedox spreads it down to the detail. Plans, forecasts and what-if scenarios sit beside your actuals.
-- **Every number traceable.** Drill from any total down to the single booking behind it.
-- **Security down to the cell.** Access rights decide who sees and who may change each cost centre, entity or version.
-- **Open and connected.** **Integrator** (Jedox's built-in data loader) brings in data from Excel, databases and business systems. Your team works in the browser or in Excel, on the same live numbers.
-- **AI on your own data.** AI-assisted planning builds forecasts from your own history, in the same model.
+- Every number is stored once, in a **cube** (one place for all your numbers).
+- Totals, variances and margins are calculated live. Change one number, and every report is up to date.
+
+**Plan and stay in control**
+
+- Type a figure at any level, and Jedox spreads it down to the detail.
+- Drill from any total down to the booking behind it.
+- Access rights decide who sees and who may change what.
+
+**Open and connected**
+
+- Load data from Excel, databases and business systems.
+- Work in the browser or in Excel, with AI forecasts built from your own history.
 
 *A quick note: this Experience runs in your own Claude account, so it uses some of your Claude plan.*
 

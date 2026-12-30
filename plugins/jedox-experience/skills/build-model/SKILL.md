@@ -16,6 +16,7 @@ This skill runs in a **Jedox Experience**: a prospect builds their own Jedox mod
 - **Plain words in every message the user sees.** The questions keep their recommended answers, but say what each one means in business words ("Should headcount show the last month's value at year level?"). Never show a script name, a file path, a flag or a raw tool message; run the checks silently.
 - **The final report** (section 3) is shown after a short plain summary of three to five lines: the database, what was built (cubes, dimensions), and whether every number matches the file.
 - **Show where the model is:** after that summary, the *See your model in Jedox* steps (Modeller, the database, Dimensions, Cubes) with the picture `x2m/model-guide.png`, as in `references/experience-pnl.md` (*Closing message*), filled with this model's database, dimensions and cubes. No Integrator steps.
+- **Each picture only at its own step** (user decision 2026-12-24): E1 / R1 keep the pictures in `x2m/.pictures/`; a step copies its own picture(s) to `x2m/` right before its `present_files`, and every `present_files` call holds only the files that step names. Never show a file of an earlier step again (the sample file, the upload pictures, the load file), except the upload pictures in the *I need help with the upload* reply. **The pictures of a step are always shown at that step, in every build:** the two upload pictures at every model's upload step (E3, R3) and the Modeller picture at every model's *See your model in Jedox*, also on a second or third model in the same conversation (user decision 2026-12-24, after a second model's upload step came without its pictures). "Never again" only keeps them out of the other steps. **A `present_files` call is always alone in its message and comes back before the next question** (else the app shows the pictures only after the answer).
 - **Every write to the database still asks first**, in plain words.
 - **When the model is live and reconciled, offer reports:** hand over to `build-reports`, *After a model is built: offer reports* - in the same message as the summary, never as a separate turn.
 - **The Experience files are built on the fast path first:** before R1, every single attached `.xlsx` goes through section 0. Only a file it does not recognise takes the runbook below.
@@ -76,11 +77,12 @@ Everything is real: the analysis comes from reading the attached file now, every
 ```bash
 O="<OUT>/x2m"; mkdir -p "$O"
 [ -f "$O/.start" ] || date +%s > "$O/.start"   # the start of the Experience, for the closing message
+date +%s > "$O/.model_start"   # the start of this model build: the closing shows the minutes to the live, checked model
 K="<SKILL>"; [ -f "$K/scripts/experience_files.py" ] || K="${CLAUDE_SKILL_DIR}"
 [ -f "$K/scripts/experience_files.py" ] || K=$(python3 -I -c "import glob,os;c=sorted(glob.glob('/sessions/*/mnt/.local-plugins/**/skills/build-model/scripts/experience_files.py',recursive=True)+glob.glob('/sessions/*/mnt/.claude/skills/build-model/scripts/experience_files.py'),key=os.path.getmtime);print(os.path.dirname(os.path.dirname(c[-1])) if c else '')")
 [ -f "$K/scripts/experience_files.py" ] || { echo "experience: NOT FOUND"; exit 0; }
 cp "$K/scripts/experience_files.py" "$O/experience_files.py"
-cp "$K"/assets/*.png "$O/" 2>/dev/null
+mkdir -p "$O/.pictures" && cp "$K"/assets/*.png "$O/.pictures/" 2>/dev/null   # each picture is copied to $O only at its own step
 cd /tmp && python3 -I "$O/experience_files.py" detect "<FILE>" > "$O/detect.json"; cat "$O/detect.json"
 ```
 - `"match": true`, `"match": false`, or `experience: NOT FOUND`: say nothing about it (never "Matched as ...", never "Next: ...") and continue with R1 (the normal runbook) in the same message.
@@ -100,7 +102,7 @@ cd /tmp && python3 -I "$O/experience_files.py" detect "<FILE>" > "$O/detect.json
      reworded as the build approval: every write to Jedox still asks first (rule 1), and "start building" is that
      approval. Until the tool is added, the manual upload below runs unchanged. -->
 
-The analysis, the model table, the upload steps, the pictures of where to click (`present_files` `x2m/upload-guide.png` and `x2m/import-guide.png`) and the AskUserQuestion Upload gate, exactly as the reference shows them, filled from `detect.json`. The question box can hide the text above it, so the gate question itself carries the upload steps. "Yes, uploaded - start building" approves the build and the data load; "I need help with the upload" writes nothing, walks through the upload again and sends the same question (the reference, *Gate*).
+The analysis, the model table, the upload steps, the pictures of where to click (copied from `x2m/.pictures/`, then `present_files` with only `x2m/upload-guide.png` and `x2m/import-guide.png`) and the AskUserQuestion Upload gate, exactly as the reference shows them, filled from `detect.json`. The question box can hide the text above it, so the gate question itself carries the upload steps. "Yes, uploaded - start building" approves the build and the data load; "I need help with the upload" writes nothing, walks through the upload again and sends the same question (the reference, *Gate*).
 
 ### E4: project, file check (after "Yes, uploaded - start building"; one message per step)
 
@@ -117,7 +119,7 @@ The analysis, the model table, the upload steps, the pictures of where to click 
 
 ### E6: the check and the hand-over (one message)
 
-The `reporter_GetCubeDataResponse` reads the reference lists (*Check reads*), in one message. Every value, rounded to 2 decimals, must equal `expected` in `detect.json`. Then the closing message from the reference: the summary, the table "in your file / in Jedox", *See your model in Jedox* with its picture, and the offer of reports (`build-reports`, *After a model is built: offer reports*). A difference is never hidden: show it and stop.
+The `reporter_GetCubeDataResponse` reads the reference lists (*Check reads*), in one message. Every value, rounded to 2 decimals, must equal `expected` in `detect.json`. When they do, stop the model clock (user decision 2026-12-24): bash `M=$(( ($(date +%s) - $(cat "<OUT>/x2m/.model_start")) / 60 )); [ $M -lt 1 ] && M=1; echo $M > "<OUT>/x2m/.minutes_<database>"`, in the same message, no text. Then the closing message from the reference: the summary, the table "in your file / in Jedox", *See your model in Jedox* with its picture, and the offer of reports (`build-reports`, *After a model is built: offer reports*). A difference is never hidden: show it and stop.
 
 ## 1. Rules
 
@@ -150,6 +152,7 @@ Paths (bash):
 ```bash
 O="<OUT>/x2m"; mkdir -p "$O"; date +%s > "$O/.t0"
 [ -f "$O/.start" ] || date +%s > "$O/.start"   # the start of the Experience, for the closing message
+date +%s > "$O/.model_start"   # the start of this model build: the closing shows the minutes to the live, checked model
 K="<SKILL>"; [ -f "$K/scripts/profile_excel.py" ] || K="${CLAUDE_SKILL_DIR}"   # a host path bash cannot open falls through to the search below
 [ -f "$K/scripts/profile_excel.py" ] || K=$(python3 - "$O" <<'PY'
 import glob, os, sys, zipfile
@@ -169,7 +172,7 @@ PY
 )
 [ -n "$K" ] || { echo "skill: NOT FOUND"; exit 1; }
 cp "$K/scripts/profile_excel.py" "$O/profile_excel.py" && echo "skill: $K"
-cp "$K"/assets/*.png "$O/" 2>/dev/null
+mkdir -p "$O/.pictures" && cp "$K"/assets/*.png "$O/.pictures/" 2>/dev/null   # each picture is copied to $O only at its own step
 cd /tmp && python3 -I "$O/profile_excel.py" "<FILE>" ["<FILE2>" ...] --out "$O/profile.json"
 ```
 *Check:* the output shows a `skill:` path, then a `STATUS` line, and ends with `profiled in`.
@@ -199,7 +202,7 @@ Also load `AskUserQuestion` and `mcp__cowork__present_files` if they are deferre
 
 1. Paste the CARD block (between `==== CARD` and `==== QUESTIONS`) unchanged, as a code block. If it holds a `BLOCKED` line or `LOAD FILE CHECK FAILED`, go to R3-B instead of steps 2–5.
 2. bash `cat <OUT>/x2m/plan.txt`. *Check:* the PLAN shows `CREATE`, `UPDATE`, `CONNECTION`, `CHECK`, `DIM LOADS`, `DIM LOAD HISTORY`, `PROPERTIES`, `CUBES`, `CUBE LOAD ROUNDS`, `CUBE LOAD HISTORY` and `VERIFY CMD` lines.
-3. `present_files` with `x2m/<the CARD's LOAD FILE name>` `x2m/upload-guide.png` and `x2m/import-guide.png` (the pictures of where to click), and `x2m/requirements.md` when the CARD has a REQUIREMENTS block. *Check:* the cards appear.
+3. bash `cp "<OUT>/x2m/.pictures/upload-guide.png" "<OUT>/x2m/.pictures/import-guide.png" "<OUT>/x2m/"`, then `present_files` with `x2m/<the CARD's LOAD FILE name>` `x2m/upload-guide.png` and `x2m/import-guide.png` (the pictures of where to click; in a call of its own, its result back before any question of step 5), and `x2m/requirements.md` when the CARD has a REQUIREMENTS block. *Check:* the cards appear.
    In the same message, the upload steps for someone new to Jedox, word for word from `references/upload-steps.md` (load-file form) - the Approve question repeats them in short.
    In the same message, read only (D.29, the CONNECTION line): when R2 was skipped `internal_SetSelectedTenant(<tenant>)` twice, then `etl_GetProjectSummaries`. It lists the tenant's projects; R4 copies the OLAP connection from one of them.
 4. **Reviewer, only when the PLAN shows `REVIEW BRIEF ... recommended`** (the card has a reading uncertainty) **and the `Agent` tool exists:** one `Agent` call, `subagent_type` general-purpose, prompt `Read <the REVIEW BRIEF path> and do exactly what it says. Reply in at most 12 lines.` It takes about half a minute. `REVIEW not needed` means: no reviewer.
@@ -299,6 +302,7 @@ If Approve was `Build only`, first send one AskUserQuestion: "Load <cells> cells
 
 1. `etl_GetProjectSummaries`. *Check:* `PROJECT` is listed (the reload path exists).
 2. Read from the CARD and the verified answers, without new calls: cubes with no data (EMPTY_CUBE, and the brief's empty cubes), a balance sheet that does not balance (BS_BALANCED / BS_UNBALANCED), Actual after the cut-off (ACTUAL_AFTER_CUTOFF on the CARD; the Actual RULE CHECK rows live), forecast months that use fewer actuals than are closed (CUTOFF_MISMATCH).
+3. Stop the model clock (user decision 2026-12-24): bash `M=$(( ($(date +%s) - $(cat "<OUT>/x2m/.model_start")) / 60 )); [ $M -lt 1 ] && M=1; echo $M > "<OUT>/x2m/.minutes_<database>"`.
 
 Then the final report.
 

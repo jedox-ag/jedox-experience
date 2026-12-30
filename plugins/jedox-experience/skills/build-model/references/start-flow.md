@@ -10,31 +10,40 @@ names), every text sent exactly as written, no contractions, nothing written to 
 
 | Step | What the prospect sees | Calls |
 |---|---|---|
-| S1 | The welcome (`references/welcome.md`, Part 1), word for word | `send_user_message` first |
-| S2 | Nothing while Jedox is checked, then *You are all set* | ToolSearch, tenant, `schema_RootListDatabases` |
+| S1 | The welcome (`references/welcome.md`, Part 1), word for word | ToolSearch alone first, then `send_user_message` |
+| S2 | Nothing while Jedox is checked, then *You are all set* | tenant, `schema_RootListDatabases`, `send_user_message` |
 | S3 | The use-case cards | `show_widget` (or the fallback question) |
 | S4 | *Why Jedox* for the card picked (`references/welcome.md`, Part 2) | `send_user_message` |
 | S5 | The sample file for the picked card, prepared for the company. When the customisation tool is missing, the same file is built from the plugin skill | `get_trial`, `customise_experience_workbook`, `present_files` |
 | then | *Step 1 of 4 - Reading your file* and the build | SKILL.md, E1 |
 
-## S1 + S2: welcome and the silent Jedox check (one message)
+## S1 + S2: welcome and the silent Jedox check (one turn)
 
-1. `send_user_message` with `references/welcome.md` Part 1, word for word (load the tool with ToolSearch
-   `select:mcp__cowork__send_user_message` in the same message when it is deferred; plain text when it does not exist).
-2. ToolSearch (same message, no text): the E1 b) list (the R1 b) list plus `schema_RootListDatabases`), plus
-   `get_trial`, `customise_experience_workbook`, `AskUserQuestion`, `mcp__cowork__present_files`,
-   `mcp__visualize__read_me` and `mcp__visualize__show_widget` when they are deferred.
+**The first thing in the reply is a tool call** (user decision 2026-12-23): no text of your own before it, between the
+calls or after the cards (never "Starting your Jedox MCP experience now", "I will load the guide first", "I have
+connected to your Jedox", "Pick a card to begin"). The prospect reads only the texts below.
+
+1. ToolSearch first, in a message of its own with no text: `select:mcp__cowork__send_user_message`, the E1 b) list
+   (the R1 b) list plus `schema_RootListDatabases`), plus `get_trial`, `customise_experience_workbook`,
+   `AskUserQuestion`, `mcp__cowork__present_files`, `mcp__visualize__read_me` and `mcp__visualize__show_widget` when
+   they are deferred. Wait for its result: a tool can be called only after its ToolSearch result has come back, so
+   never call a tool in the same message that loads it.
+2. `send_user_message` with `references/welcome.md` Part 1, word for word. If the send fails, send the same text once
+   more. If it fails again, or the tool does not exist, write Part 1 as plain text instead.
 3. The tenant, as R2 says (the tenant is known: `internal_SetSelectedTenant(<tenant>)` twice; otherwise
    `internal_GetSelectedTenant` twice), then `schema_RootListDatabases`.
 4. *Check:* the Jedox tools came back, the tenant call answered and the database list came back.
-   - Yes: send, word for word: "**You are all set.** Your Jedox is connected and ready for your first model."
+   - Yes: one `send_user_message` (same retry, then plain text, as in 2) with, word for word, "**You are all set.**
+     Your Jedox is connected and ready for your first model." and below it the S3 text above the cards. Then the
+     cards (S3).
    - No: the *When Jedox is not connected* message of `references/welcome.md`, then stop. Nothing else.
 
 Never comment on the check (no database count, no tenant name, no "connected to ...").
 
 ## S3: the use-case cards (same message as *You are all set*)
 
-The text above the cards, word for word:
+The text above the cards, word for word, sent in the same `send_user_message` as *You are all set* (S2, step 4),
+before the cards:
 
 "**What would you like to build?** Three models that teams run in Jedox every day. Each one becomes a real model in
 your Jedox, with a report on top. Pick the one closest to your work."
@@ -74,7 +83,7 @@ The icons are drawn in the block (inline SVG): never replace them with an icon f
 - "OPEX" - "Operating costs by cost centre and cost type, Actual against Budget. 15 to 20 min, model to first report."
 - "P&L" - "The full P&L by legal entity, from revenue to profit, Actual against Budget. 15 to 20 min, model to first report."
 
-The pick ends this turn: wait for it. A message that is not a pick ("Something else" or a question): answer in one or
+The cards (or the fallback question) are the last thing in this turn: no text after them. The pick ends this turn: wait for it. A message that is not a pick ("Something else" or a question): answer in one or
 two plain lines, then show the same choice again (the cards, or the fallback question).
 
 ## S4: Why Jedox (right after the pick)

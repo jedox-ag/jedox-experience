@@ -1,5 +1,89 @@
 # Change history - Jedox Experience
 
+## Pictures before the question, and the trial link (2026-12-24)
+
+- build-model message files, `upload-steps.md`, `SKILL.md`: `present_files` goes in a call of its own and comes back
+  before the Upload question (or the offer of reports); in the same message the pictures showed only after the answer.
+- Upload step 1: "Download <file> from this chat, then [open your Jedox trial](<trial link>)." The link is the
+  prospect's own Jedox from `get_trial` + `/ui/studio/designer` (opens Designer), never guessed; without it, "then
+  open Jedox and sign in".
+
+## Upload pictures on every model (2026-12-24)
+
+- build-model `SKILL.md` and the three message files: the two upload pictures always show at the upload step, and the
+  Modeller picture at *See your model in Jedox*, on every model of the conversation. "Never show again" keeps them
+  out of other steps only (a second model's upload step came without its pictures).
+
+## Closing: cleaner, and the model-building time only (2026-12-24)
+
+- build-model `SKILL.md`: E1 and R1 write `x2m/.model_start` for each build; E6 (after the check) and R8 write
+  `x2m/.minutes_<database>`, the minutes from reading the file to the live, checked model.
+- `experience-next-steps.md`: the closing shows those minutes (never the time spent on reports), what was built as a
+  small table with ✓, the five capabilities with the icons 🔮 💠 🧠 🔄 👥, and a shorter contact part. Locked by the
+  user in chat.
+
+## Closing: only the contact picture (2026-12-24)
+
+- `experience-next-steps.md`: the closing's `present_files` holds exactly `contact-guide.png`, nothing of an earlier
+  step; "Your closing summary and the contact picture are above" named as a line never to write after it.
+
+## Import pictures with the first report only (2026-12-24)
+
+- `import-steps.md` and build-reports `SKILL.md` (step 10): the first report gets the full import steps with their
+  pictures; from the second report on, five short steps and no pictures. The Data Insights picture once per
+  conversation.
+
+## The 9 report templates build without a draft (2026-12-24)
+
+- build-reports `SKILL.md`, `experience-templates/README.md`, `build-time-message.md`, `experience-next-steps.md`,
+  `experience-voice.md`: a picked Experience report template goes straight to the build. The layout is still drawn in
+  the background (`MOCKUP: OK`, the layout file for step 7), but no draft is shown and no Build question is asked; the
+  pick is the approval. Every other report keeps the draft and the Build question.
+
+## The report first, the next options after the prospect replies (2026-12-24)
+
+- build-reports `SKILL.md` (step 10), `experience-next-steps.md`, `import-steps.md`: the delivery ends with
+  "Open your report in Jedox. When you are ready to go on, just say **next**." and the report file and pictures, with no question. The Next question (the reports not built
+  yet, and the rest) comes with the prospect's next message.
+
+## Data Insights picture after the build (2026-12-24)
+
+- `build-time-message.md`: no picture while the report is built; "(see the picture below)" removed from the AI line.
+- `import-steps.md`: `ai-insights-guide.png` is the last picture of the delivery, only when the report has KPI cards.
+
+## No pictures at the report pick (2026-12-24)
+
+- build-reports `SKILL.md` and `import-steps.md`: when a report is picked, only its draft is shown; the import
+  pictures come only with the delivery after the build; no file of an earlier step is shown again (a run showed the
+  model's upload and Modeller pictures above the Build question).
+
+## Report options with icons (2026-12-24)
+
+- build-reports `SKILL.md` (*After a model is built*) and `experience-next-steps.md`: every report option in the Report
+  and Next questions is "📊 / 📋 / 📉 <report> · <who it is for>" with a short " · " description, for P&L, Sales and
+  OPEX. The Next question still offers only the reports not built yet. Other options carry no icon. Style D, chosen by
+  the user in chat.
+
+## Shorter build messages with ticks, each picture only at its own step (2026-12-24)
+
+- `experience-pnl.md`, `experience-sales.md`, `experience-opex.md`: the analysis, the model, the upload steps (five
+  instead of six), the progress lines, the closing (one ✓ column in place of four number columns, three ✓ lines under
+  *What this means for you*, *One insight*, *Built for you* on one line) and *See your model in Jedox* (five steps) are
+  shorter. A ✓ marks only what is already true, never a line sent before a load. The Upload question and its options
+  are unchanged. Wording locked by the user in chat (P&L preview, the same style for Sales and OPEX).
+- `experience-voice.md`: the Step 1 and Step 4 lines and the three generic (own file) lines are shorter.
+- `upload-steps.md`: the same five steps; the load file keeps its download line first. The question-box form is
+  unchanged.
+- Pictures: E1 and R1 copy the pictures to `x2m/.pictures/`; each step copies only its own picture(s) to `x2m/` right
+  before `present_files`, and shows nothing of an earlier step (after a run showed all four files at the Modeller step).
+
+## Why Jedox shortened (2026-12-24)
+
+- `welcome.md`, all four *Why Jedox* variants: the engine sentence and the eight points are replaced by three headings
+  (One model, always up to date; Plan and stay in control; Open and connected) and seven short lines. Each variant
+  keeps its own opening paragraph, now ending "one live model"; the P&L opening is shorter. The Claude plan note
+  stays. Wording locked by the user in chat.
+
 ## Local sample file when the customisation tool is missing (2026-12-23)
 
 - S5 (`start-flow.md`): when `customise_experience_workbook` is not available and Jedox is still connected, the
