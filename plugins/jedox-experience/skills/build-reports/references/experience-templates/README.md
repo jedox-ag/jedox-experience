@@ -28,8 +28,9 @@ The P&L Planning and Sales Planning sets are complete: these three are offered a
 2. `python3 -I scripts/experience_template.py fill references/experience-templates/<model>/<template>.report.json WORK/raw.json WORK/report.json --profile WORK/profile.json`
    - `NEXT` (exit 4): the template ranks members live (`@TOP_CUSTOMERS`) - run the one read it prints, save the output, run the fill again with `--ranking <file>`.
    - `STOP` (exit 3): the model is not an Experience model of that kind - design the report as usual.
-3. Draw the mockup from WORK/report.json (*Build*, step 3) - it must print `MOCKUP: OK`; show it with the one-line
-   description of the template and ask the one approval question (the brief and layout are already approved).
+3. Draw the mockup from WORK/report.json (*Build*, step 3) in the background - it must print `MOCKUP: OK` (step 7
+   compares with its layout file). Do not show it and ask no question: picking the report is the approval (user decision 2026-12-24).
+   Send the build-time message, then go on.
 4. Compile, `wss_check_all.py`, deliver (*Build*, steps 4-10).
 
 `python3 -I scripts/experience_template.py list` lists the templates.

@@ -27,8 +27,8 @@ a model built from the user's own file.
 |---|---|
 | Before the reads of the model (Build, step 2) | "I am reading your model to see which numbers, versions and years hold data, so your report only shows what is really there." |
 | Before a live ranking read (a template with top customers or products) | "I am finding your largest accounts straight from the model, so the report opens on the customers that matter most to you." |
-| Before the mockup is drawn | "I am laying out your <report> on the Jedox design grid, so every card lines up and nothing is cut off." |
-| After "Build it" | `references/build-time-message.md` (in full the first time, then its last line) |
+| Before the mockup is drawn (not for a report template: it has no draft) | "I am laying out your <report> on the Jedox design grid, so every card lines up and nothing is cut off." |
+| After "Build it", or the pick of a report template | `references/build-time-message.md` (in full the first time, then its last line) |
 | Before the checks (Build, step 7) | "Your <report> is built. I am now testing every number on it against your model, in three different filter selections, before you see it." |
 | A second round of checks | "Nearly there: I am reading the last numbers back from your model." |
 

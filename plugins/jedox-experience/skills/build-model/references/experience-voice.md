@@ -34,12 +34,12 @@ The flow has four stages; every progress line starts with its stage:
 
 | Stage | Line (send word for word) |
 |---|---|
-| 1 of 4 - Reading your file | "**Step 1 of 4 - Reading your file.** I am going through every tab and every row to understand how your business is structured: what your numbers are about, how they add up, and which months and versions they cover." (the same for every file: it goes out before the file is read) |
+| 1 of 4 - Reading your file | "**Step 1 of 4 - Reading your file.** I am reading every tab and every row to see how your business is structured." (the same for every file: it goes out before the file is read) |
 | 2 of 4 - Your model | (the analysis and the model design of E3, or the CARD and the questions of R3 - no extra line) |
-| 3 of 4 - Building in your Jedox | Sample files: the *after E4* line of the message file. Any other file, after the file check (R4): "**Step 3 of 4 - Building in your Jedox.** Jedox can read your file. I am now setting up the data loader, so next month you refresh everything with one click instead of rebuilding a spreadsheet." |
-| 3 of 4 | Before the dimension loads. Sample files: the *Building your dimensions* line of the message file. Any other file (R5): "Building your dimensions... Your months now add up to quarters and years, and every list in your file adds up to its totals, by themselves. No subtotal formulas to maintain." |
-| 3 of 4 | Before the data load. Sample files: the *Loading your data* line of the message file. Any other file (R6): "Loading your data... Every number is stored once, in the cube, and every report reads it from there. That is why the numbers in Jedox always agree, whoever opens them." |
-| 4 of 4 - Checking every number | Before the check reads (E6, or R6 step 4): "**Step 4 of 4 - Checking every number.** I am now reading the totals back from Jedox and comparing them with your file, the same check a controller does at month end - only here it takes seconds, not days." |
+| 3 of 4 - Building in your Jedox | Sample files: the *after E4* line of the message file. Any other file, after the file check (R4): "**Step 3 of 4 - Building in your Jedox.** Jedox can read your file. I am now setting up the data loader, so next month you refresh with one click." |
+| 3 of 4 | Before the dimension loads. Sample files: the *Building your dimensions* line of the message file. Any other file (R5): "Building your dimensions... Months add up to quarters and years, and every list in your file adds up to its totals, by themselves." |
+| 3 of 4 | Before the data load. Sample files: the *Loading your data* line of the message file. Any other file (R6): "Loading your data... Every number is stored once, so the numbers in Jedox always agree, whoever opens them." |
+| 4 of 4 - Checking every number | Before the check reads (E6, or R6 step 4): "**Step 4 of 4 - Checking every number.** I am reading every total back from Jedox and comparing it with your file." |
 
 ### While you wait
 

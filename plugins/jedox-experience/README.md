@@ -1,4 +1,4 @@
-# Jedox Experience — v1.0.6
+# Jedox Experience — v1.0.0
 
 Build a Jedox model from an Excel file, then native Jedox canvas reports on it, through the Jedox MCP connector.
 Made for a Jedox Experience session, where the person in the chat builds the model and reports themselves.
